@@ -1,0 +1,39 @@
+{
+  "name": "ubertax",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "start-server": "node scripts/dev-server.mjs start",
+    "stop-server": "node scripts/dev-server.mjs stop",
+    "server-status": "node scripts/dev-server.mjs status",
+    "build": "vite build",
+    "build:cloudflare": "node scripts/build-cloudflare.mjs",
+    "preview": "vite preview",
+    "preview:cloudflare": "vite preview --outDir cloudflare",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "sample:fixtures": "node scripts/build-sample-fixtures.mjs",
+    "test:samples": "node scripts/run-sample-tests.mjs",
+    "verify:dmc-pdf": "node scripts/verify-dmc-pdf-loader.mjs"
+  },
+  "dependencies": {
+    "jsonata": "^2.3.0",
+    "papaparse": "^5.7.1",
+    "pdfjs-dist": "6.5.438",
+    "pdfstencil": "git+https://github.com/noufufufu/pdfstencil.git",
+    "pinia": "^4.1.0",
+    "vue": "^3.5.0",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/papaparse": "^5.5.2",
+    "@vitejs/plugin-vue": "^6.0.11",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.3.14"
+  }
+}

@@ -1,0 +1,236 @@
+{
+  "version": 2,
+  "gridSize": 1,
+  "root": {
+    "kind": "properties",
+    "properties": {
+      "支払額": {
+        "kind": "properties",
+        "properties": {
+          "date": {
+            "kind": "value-of",
+            "select": "/page#1/date"
+          },
+          "period": {
+            "kind": "value-of",
+            "select": "/page#1/hbox[2]/string[1]"
+          },
+          "通常報酬額": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='通常報酬額']/td[3]/number"
+          },
+          "基本報酬": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='【内訳】基本報酬']/td[3]/number"
+          },
+          "基本報酬_数量": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='【内訳】基本報酬']/td[2]/number"
+          },
+          "ブースト報酬": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='【内訳】ブースト報酬']/td[3]/number"
+          },
+          "商品代金補填料": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='商品代金補填料']/td[3]/number"
+          },
+          "商品代金補填料_数量": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='商品代金補填料']/td[2]/number"
+          },
+          "キャンペーン報酬": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='キャンペーン報酬']/td[3]/number"
+          },
+          "報酬のうち現金代引で相殺した金額": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='報酬のうち現金代引で相殺した金額']/td[3]/number"
+          },
+          "修正調整分": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='修正調整分']/td[3]/number"
+          },
+          "報酬相殺": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='【内訳】代引金_未納・報酬相殺調整分']/td[3]/number"
+          },
+          "差押分": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='【内訳】税金等差押分']/td[3]/number"
+          },
+          "その他修正調整分": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='【内訳】その他修正調整分']/td[3]/number"
+          },
+          "振込手数料": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='振込手数料']/td[3]/number"
+          },
+          "振込手数料-数量": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='振込手数料']/td[2]/number"
+          },
+          "小計": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='小計']/td[3]/number"
+          },
+          "消費税": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='消費税']/td[3]/number"
+          },
+          "対象外": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='対象外']/td[3]/number"
+          },
+          "合計": {
+            "kind": "value-of",
+            "select": "/page#1/table/tr[td[1]^='合計']/td[3]/number"
+          }
+        }
+      },
+      "items": {
+        "kind": "apply-as-array",
+        "select": "/page[//table/tr[1][td[1]='No']]//table/tr",
+        "skip": [
+          0
+        ],
+        "templates": [
+          {
+            "match": "tr[td[1]!='No']",
+            "kind": "properties",
+            "properties": {
+              "no": {
+                "kind": "value-of",
+                "select": "td[1]"
+              },
+              "id": {
+                "kind": "value-of",
+                "select": "td[2]"
+              },
+              "date": {
+                "kind": "value-of",
+                "select": "td[3]"
+              },
+              "area": {
+                "kind": "value-of",
+                "select": "td[4]"
+              },
+              "基本報酬": {
+                "kind": "value-of",
+                "select": "td[5]"
+              },
+              "距離 (km)": {
+                "kind": "value-of",
+                "select": "td[6]"
+              },
+              "ブースト報酬": {
+                "kind": "value-of",
+                "select": "td[7]"
+              },
+              "通常報酬額": {
+                "kind": "value-of",
+                "select": "td[8]"
+              },
+              "商品代金補填料": {
+                "kind": "value-of",
+                "select": "td[9]"
+              },
+              "CP1": {
+                "kind": "value-of",
+                "select": "td[10]"
+              },
+              "CP2": {
+                "kind": "value-of",
+                "select": "td[11]"
+              },
+              "CP3": {
+                "kind": "value-of",
+                "select": "td[12]"
+              },
+              "CP4": {
+                "kind": "value-of",
+                "select": "td[13]"
+              },
+              "CP5": {
+                "kind": "value-of",
+                "select": "td[14]"
+              },
+              "小計": {
+                "kind": "value-of",
+                "select": "td[15]"
+              },
+              "代引配達預り金": {
+                "kind": "value-of",
+                "select": "td[16]"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "transform": [
+    "(",
+    "  $p := 支払額.period;",
+    "  $dSummary := 支払額.date;",
+    "  $summaryOnly := [",
+    "    { 'date': $dSummary, 'type': '売上',   'category': '通常報酬額',       'amount': $n(支払額.通常報酬額), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '売上',   'category': 'キャンペーン報酬', 'amount': $n(支払額.キャンペーン報酬), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '調整',   'category': '商品代金補填料',   'amount': $n(支払額.商品代金補填料), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '調整',   'category': '報酬相殺',         'amount': $n(支払額.報酬相殺), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '調整',   'category': '差押分',           'amount': $n(支払額.差押分), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '調整',   'category': 'その他修正調整分', 'amount': $n(支払額.その他修正調整分), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '手数料',   'category': '振込手数料',       'amount': $n(支払額.振込手数料), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '現金受取', 'category': '代引配達預り金',   'amount': $n(代引配達預り金), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '相殺',     'category': '現金代引相殺',     'amount': $n(支払額.報酬のうち現金代引で相殺した金額), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '入金',   'category': '銀行振込',         'amount': $n(支払額.合計), 'memo': $p }",
+    "  ];",
+    "  $itemEntries := items.(",
+    "    $d := $parseDate(date, $p);",
+    "    $memo := 'No.' & no & ' ' & area & ' (' & id & ')';",
+    "    $cp := $n(CP1) + $n(CP2) + $n(CP3) + $n(CP4) + $n(CP5);",
+    "    [",
+    "      { 'date': $d, 'type': '売上',     'category': '通常報酬額',     'amount': $n(通常報酬額),     'memo': $memo },",
+    "      { 'date': $d, 'type': '売上',     'category': 'キャンペーン',   'amount': $cp,                'memo': $memo },",
+    "      { 'date': $d, 'type': '調整',     'category': '商品代金補填料', 'amount': $n(商品代金補填料), 'memo': $memo },",
+    "      { 'date': $d, 'type': '現金受取', 'category': '代引配達預り金', 'amount': $n(代引配達預り金), 'memo': $memo }",
+    "    ]",
+    "  );",
+    "  $itemCpTotal := $nsum(items.CP1) + $nsum(items.CP2) + $nsum(items.CP3) + $nsum(items.CP4) + $nsum(items.CP5);",
+    "  $summaryEntries := [",
+    "    { 'date': $dSummary, 'type': '売上',   'category': 'キャンペーン報酬', 'amount': $n(支払額.キャンペーン報酬) - $itemCpTotal, 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '調整',   'category': '報酬相殺',         'amount': $n(支払額.報酬相殺), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '調整',   'category': '差押分',           'amount': $n(支払額.差押分), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '調整',   'category': 'その他修正調整分', 'amount': $n(支払額.その他修正調整分), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '手数料', 'category': '振込手数料',       'amount': $n(支払額.振込手数料), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '相殺',   'category': '現金代引相殺',     'amount': $n(支払額.報酬のうち現金代引で相殺した金額), 'memo': $p },",
+    "    { 'date': $dSummary, 'type': '入金',   'category': '銀行振込',         'amount': $n(支払額.合計), 'memo': $p }",
+    "  ];",
+    "  {",
+    "    'summary': $summaryOnly[amount != 0],",
+    "    'items': $append($itemEntries, $summaryEntries)[amount != 0]",
+    "  }",
+    ")"
+  ],
+  "computed": {
+    "$nsum(items.代引配達預り金)": "代引配達預り金",
+    "代引配達預り金 +$n(支払額.報酬のうち現金代引で相殺した金額)": "預り金"
+  },
+  "validations": {
+    "$n(支払額.通常報酬額) = $n(支払額.基本報酬) +$n(支払額.ブースト報酬)": "",
+    "$n(支払額.修正調整分) = $n(支払額.報酬相殺) +$n(支払額.差押分)": "",
+    "$n(支払額.小計) = $n(支払額.通常報酬額) +$n(支払額.商品代金補填料) +$n(支払額.キャンペーン報酬) +$n(支払額.その他修正調整分) +$n(支払額.振込手数料)": "",
+    "$n(支払額.対象外) = $n(支払額.報酬のうち現金代引で相殺した金額) +$n(支払額.その他修正調整分)": "",
+    "$n(支払額.合計) = $n(支払額.小計) +$n(支払額.対象外)": "",
+
+    "$n(支払額.基本報酬) = $nsum(items.基本報酬)": "",
+    "$n(支払額.基本報酬_数量) = $count(items.基本報酬)": "",
+    "$n(支払額.ブースト報酬) = $nsum(items.ブースト報酬)": "",
+    "$n(支払額.通常報酬額) = $nsum(items.基本報酬) +$nsum(items.ブースト報酬)": "",
+    "$n(支払額.商品代金補填料) = $nsum(items.商品代金補填料)": "",
+    "$n(支払額.商品代金補填料_数量) = $count(items[商品代金補填料!=0])": "",
+    "$nsum(items.小計) = $nsum(items.通常報酬額) +$nsum(items.商品代金補填料) +$nsum(items.CP1) +$nsum(items.CP2) +$nsum(items.CP3) +$nsum(items.CP4) +$nsum(items.CP5)": "",
+    "$n(支払額.報酬のうち現金代引で相殺した金額) = -$min([$nsum(items.小計),$nsum(items.代引配達預り金)])": ""
+  }
+}

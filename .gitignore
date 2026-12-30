@@ -1,0 +1,9 @@
+/node_modules/
+/dist/
+/cloudflare/
+/docs/
+/.env.local
+/.playwright-cli/
+/.vite-dev-server.pid
+/.vite-dev-server.log
+

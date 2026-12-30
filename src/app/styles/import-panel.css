@@ -1,0 +1,104 @@
+@layer patterns {
+  .import-panel {
+    display: grid;
+    gap: .65rem;
+    padding: .75rem 1rem .9rem;
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .dry-run-box { display: grid; gap: .45rem; }
+  .dry-run-list {
+    display: grid;
+    gap: .3rem;
+    list-style: none;
+    padding: 0 .2rem 0 0;
+    margin: 0;
+    max-height: 11.5rem;
+    overflow-y: auto;
+  }
+  .dry-run-list.modal-list { max-height: none; }
+
+  .dry-run-item {
+    padding: .35rem .6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--paper);
+  }
+  .dry-run-item.valid { border-color: var(--accent); }
+  .dry-run-item.other-year,
+  .dry-run-item.error {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+  }
+  .dry-run-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem .6rem;
+  }
+  .state-mark { font-weight: 700; }
+  .range-tag {
+    font-size: var(--text-xs);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .dry-run-meta { font-size: var(--text-xs); color: var(--muted); }
+  .error-msg { color: var(--danger); }
+  .dry-run-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+  .import-msg {
+    margin: 0;
+    padding: .4rem .65rem;
+    border-radius: var(--radius-control);
+  }
+  .import-msg.ok { background: var(--ok-bg); color: var(--ok-text); }
+  .import-msg.error { background: var(--danger-bg); color: var(--danger-dark); }
+
+  .months-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: .35rem;
+  }
+  @media (max-width: 60rem) {
+    .months-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 40rem) {
+    .months-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .month-card {
+    display: flex;
+    flex-direction: column;
+    gap: .24rem;
+    padding: .45rem .6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--surface-tint);
+    font-size: var(--text-xs);
+  }
+  .month-card.imported { border-color: var(--line); background: var(--ok-bg); }
+  .month-card.inactive { opacity: .82; background: var(--surface-subtle); }
+  .month-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .25rem;
+    white-space: nowrap;
+  }
+  .month-badge {
+    font-size: var(--text-2xs);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .inactive-check {
+    display: inline-flex;
+    align-items: center;
+    gap: .2rem;
+    font-size: var(--text-2xs);
+    cursor: pointer;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .status-note { margin: 0; color: var(--muted); }
+}

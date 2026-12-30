@@ -1,0 +1,142 @@
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-size: var(--text-base); line-height: 1.5; }
+  button, input, select { font: inherit; }
+  a { color: inherit; }
+  h1, h2, h3, p { margin: 0; }
+  h2 { font-size: var(--text-lg); }
+  h3 { font-size: var(--text-md); }
+  small { font-size: var(--text-xs); }
+
+  ::selection {
+    background: var(--ok-bg);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .app-layout {
+    display: flex;
+    block-size: 100dvh;
+    overflow: clip;
+  }
+
+  .shell {
+    flex: 1;
+    min-inline-size: 0;
+    padding-inline: clamp(.75rem, 2vw, 1.5rem);
+  }
+
+  .shell.list-workspace {
+    padding-inline: clamp(.75rem, 2vw, 1.5rem);
+    padding-block: .75rem;
+    background: var(--surface);
+  }
+
+  .workspace {
+    block-size: 100dvh;
+    padding-block: .75rem .45rem;
+    overflow: clip;
+  }
+
+  .workspace:not(:has(> .home)) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .workspace > section { grid-row: 2; min-block-size: 0; }
+  .workspace > .app-footer { grid-row: 3; margin-top: .35rem; }
+  .workspace:not(.list-workspace) > section {
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: .5rem;
+  }
+  .workspace:has(> .home) { display: flex; flex-direction: column; padding-block: 0; }
+  .workspace > section.home { flex: 1; }
+  .workspace:has(> .home) > .app-footer {
+    padding-inline: clamp(.75rem, 2vw, 1.5rem);
+    padding-bottom: .55rem;
+  }
+
+  .workspace-header {
+    display: flex;
+    align-items: center;
+    gap: .5rem 1rem;
+    margin-bottom: .65rem;
+  }
+
+  .workspace-title {
+    min-width: 0;
+    font-size: clamp(.95rem, 3vw, var(--text-xl));
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .workspace-update {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem .85rem;
+    margin-bottom: .65rem;
+    padding: .45rem .8rem;
+    border: 1px solid var(--danger-border);
+    border-radius: var(--radius-control);
+    background: var(--danger-bg);
+    color: var(--danger-dark);
+    font-size: var(--text-base);
+  }
+
+  .detail-layout {
+    width: 100%;
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+  .detail-layout > * {
+    width: 100%;
+    max-width: var(--content-max-width);
+  }
+  .detail-layout.tax-filing-layout > * {
+    margin-inline: auto;
+  }
+
+  .detail-panel {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    padding: clamp(1rem, 2.5vw, 1.35rem);
+    background: var(--paper);
+    box-shadow: var(--card-shadow);
+  }
+
+  .main-frame {
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-panel);
+    background: var(--paper);
+    box-shadow: var(--main-frame-shadow);
+  }
+
+  @media (max-width: 44rem) {
+    .workspace-header { gap: .6rem; }
+  }
+}

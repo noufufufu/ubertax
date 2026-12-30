@@ -1,0 +1,309 @@
+{
+  "version": 2,
+  "gridSize": 1,
+  "root": {
+    "kind": "properties",
+    "properties": {
+      "columns": {
+        "kind": "apply-as-array",
+        "select": "/page[//table/tr[1][td[1]='状態']][1]//table[1]/tr[1]/td",
+        "templates": [
+          {
+            "match": "td",
+            "kind": "value-of",
+            "select": "."
+          }
+        ]
+      },
+      "items": {
+        "kind": "apply-as-array",
+        "select": "/page[//table/tr[1][td[1]='状態']]//table/tr",
+        "templates": [
+          {
+            "match": "tr",
+            "kind": "properties",
+            "properties": {
+              "date": {
+                "kind": "value-of",
+                "select": "td[1]"
+              },
+              "event": {
+                "kind": "value-of",
+                "select": "td[2]"
+              },
+              "payout": {
+                "kind": "value-of",
+                "select": "td[/*//td[3]='売り上げ'][3]//number",
+                "type": "number"
+                
+              },
+              "payin": {
+                "kind": "value-of",
+                "select": "td[/*//td[3]='支払い'][3]//number||td[/*//td[4]='支払い'][4]//number||td[/*//td[5]='支払い'][5]//number",
+                "type": "number"
+              },
+              "total": {
+                "kind": "value-of",
+                "select": "td[6]//number[2]||td[5]//number[2]||td[4]//number[2]",
+                "type": "number",
+                "required": "true"
+              }
+            }
+          }
+        ],
+        "skip": [
+          1
+        ]
+      },
+      "週ごとの概要": {
+        "kind": "apply-as-properties",
+        "select": "/page[//string^='週ごとの概要']",
+        "templates": [
+         {
+        "kind": "properties",
+        "properties": {
+          "開始日": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]^='開始残高']/td[1]||//hbox[string^='開始残高']/string[1]",
+            "regexp": "(\\d{1,2}月\\d{1,2}日(?:\\([^)]+\\))?)"
+          },
+          "最終日": {
+            "kind": "value-of",
+            "select": "//hbox[//string^='最終残高']//string[1]||//table/tr[td[1]^='最終残高']/td[1]",
+            "regexp": "(\\d{1,2}月\\d{1,2}日(?:\\([^)]+\\))?)"
+          },
+          "開始残高": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]^='開始残高']/td[2]||//hbox[string^='開始残高']/number"
+          },
+          "売り上げ": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]^='売り上げ']/td[2]/number"
+          },
+          "過去の週のイベント": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]^='過去の週のイベント']/td[2]/number"
+          },
+          "返金と経費": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]^='返金と経費']/td[2]/number"
+          },
+          "支払い": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]^='支払い']/td[2]/number"
+          },
+          "受け取った現金": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]^='受け取った現金']/td[2]/number"
+          },
+          "振込額": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]$='銀行口座に振り込まれました']/td[2]/number"
+          },
+          "最終残高": {
+            "kind": "value-of",
+            "select": "//hbox[//string^='最終残高']/number||//table/tr[td[1]^='最終残高']/td[2]/number"
+          }
+        }
+        
+      }]},
+      "売り上げの詳細": {
+        "kind": "apply-as-properties",
+        "select": "/page[//string='売り上げの明細']",
+        "templates": [
+         {
+        "kind": "properties",
+        "properties": {
+          "料金": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='料金']/td[2]/number"
+          },
+          "配送料": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='配送料']/td[2]/number"
+          },
+          "ベース": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='ベース']/td[2]/number"
+          },
+          "配達調整金額": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='配達調整金額']/td[2]/number"
+          },
+          "距離": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='距離']/td[2]/number"
+          },
+          "受け渡し料金": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='受け渡し料金']/td[2]/number"
+          },
+          "受け取り料金": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='受け取り料金']/td[2]/number"
+          },
+          "サービス料": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='サービス料']/td[2]/number"
+          },
+          "プロモーション": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='プロモーション'][1]/td[2]/number"
+          },
+          "プロモーション2": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='プロモーション'][2]/td[2]/number"
+          },
+          "ブースト": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]^='ブースト']/td[2]/number"
+          },
+          "インセンティブ": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='インセンティブ']/td[2]/number"
+          },
+          "クエスト": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='クエスト'][1]/td[2]/number"
+          },
+          "クエスト2": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='クエスト'][2]/td[2]/number"
+          },
+          "その他の売り上げ": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='その他の売り上げ']/td[2]/number"
+          },
+          "チップ": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='チップ']/td[2]/number"
+          },
+          "売り上げ": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='売り上げ']/td[2]/number"
+          }
+        }
+      }]},
+      
+      "売り上げ の明細 (過去の週)": {
+        "kind": "apply-as-properties",
+        "select": "/page[//string$='売り上げ の明細 (過去の週)']",
+        "templates": [
+         {
+        "kind": "properties",
+        "properties": {
+          "料金": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='料金']/td[2]/number"
+          }
+        }
+      }]},
+      "返金と経費 の明細": {
+        "kind": "apply-as-properties",
+        "select": "/page[//string$='返金と経費 の明細']",
+        "templates": [
+         {
+        "kind": "properties",
+        "properties": {
+          "返金と経費": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='返金と経費']/td[2]/number"
+          }
+        }
+      }]}
+    }
+  },
+  "transform": [
+    "(",
+    "  $eventText := $count(items) > 0 ? $join(items.event, ' ') : '';",
+    "  $yearMatches := $match($eventText, /((?:19|20)\\d{2}年\\d{1,2}月)/);",
+    "  $basePeriod := $count($yearMatches) > 0 ? $yearMatches[-1].match : null;",
+    "  $dSummary := $parseDate(週ごとの概要.最終日, $basePeriod);",
+    "  $memoSummary := 週ごとの概要.開始日 and 週ごとの概要.最終日 ? 週ごとの概要.開始日 & '〜' & 週ごとの概要.最終日 : (週ごとの概要.最終日 ? 週ごとの概要.最終日 : '週ごとの概要');",
+    "  $salesSummary := $exists(売り上げの詳細) ? [",
+    "    { 'date': $dSummary, 'type': '売上',   'category': '配達',           'amount': $n(売り上げの詳細.料金),           'memo': $memoSummary },",
+    "    { 'date': $dSummary, 'type': '売上',   'category': 'プロモーション', 'amount': $n(売り上げの詳細.プロモーション), 'memo': $memoSummary },",
+    "    { 'date': $dSummary, 'type': '売上',   'category': 'その他売上',     'amount': $n(売り上げの詳細.その他の売り上げ), 'memo': $memoSummary },",
+    "    { 'date': $dSummary, 'type': '売上',   'category': 'チップ',         'amount': $n(売り上げの詳細.チップ),         'memo': $memoSummary },",
+    "    { 'date': $dSummary, 'type': '手数料', 'category': 'サービス料',     'amount': $n(売り上げの詳細.サービス料),     'memo': $memoSummary }",
+    "  ] : [",
+    "    { 'date': $dSummary, 'type': '売上',   'category': '売り上げ',       'amount': $n(週ごとの概要.売り上げ),         'memo': $memoSummary }",
+    "  ];",
+    "  $otherSummary := [",
+    "    { 'date': $dSummary, 'type': '売上',     'category': '過去の週のイベント', 'amount': $n(週ごとの概要.過去の週のイベント), 'memo': $memoSummary },",
+    "    { 'date': $dSummary, 'type': '調整',     'category': '返金と経費',         'amount': $n(週ごとの概要.返金と経費),         'memo': $memoSummary },",
+    "    { 'date': $dSummary, 'type': '現金受取', 'category': '受け取った現金',     'amount': $n(週ごとの概要.受け取った現金),     'memo': $memoSummary },",
+    "    { 'date': $dSummary, 'type': '入金',     'category': '銀行振込',           'amount': $n(週ごとの概要.振込額),             'memo': $memoSummary }",
+    "  ];",
+    "  $summaryEntries := $append($salesSummary, $otherSummary)[amount != 0];",
+    "  $classifyPayout := function($ev) {(",
+    "    $contains($ev, 'チップ') ? 'チップ' :",
+    "    $contains($ev, 'クエスト') ? 'プロモーション' :",
+    "    $contains($ev, 'ブースト') ? 'プロモーション' :",
+    "    $contains($ev, 'プロモーション') ? 'プロモーション' :",
+    "    $contains($ev, 'Delivery') ? '配達' :",
+    "    'その他売上'",
+    "  )};",
+    "  $classifyPayin := function($ev) {(",
+    "    $contains($ev, '銀行口座に振込') ? { 'type': '入金', 'category': '銀行振込' } :",
+    "    $contains($ev, '現金') ? { 'type': '現金受取', 'category': '受け取った現金' } :",
+    "    { 'type': '支払い', 'category': 'その他支払' }",
+    "  )};",
+    "  $itemEntries := items.(",
+    "    $d := $parseDate(date, $basePeriod);",
+    "    [",
+    "      $n(payout) != 0 ? { 'date': $d, 'type': '売上', 'category': $classifyPayout(event), 'amount': $n(payout), 'memo': event },",
+    "      $n(payin) != 0 ? (",
+    "        $k := $classifyPayin(event);",
+    "        { 'date': $d, 'type': $k.type, 'category': $k.category, 'amount': -$n(payin), 'memo': event }",
+    "      )",
+    "    ]",
+    "  )[$exists($)];",
+    "  {",
+    "    'summary': $summaryEntries,",
+    "    'items': $itemEntries",
+    "  }",
+    ")"
+  ],
+  "validations": {
+    "週ごとの概要.支払い": {
+      "$n(週ごとの概要.支払い) = $n(週ごとの概要.受け取った現金) +$n(週ごとの概要.振込額)":""
+    },
+    "週ごとの概要.最終残高 = 週ごとの概要.開始残高 -$n(週ごとの概要.支払い) +$n(週ごとの概要.売り上げ) +$n(週ごとの概要.過去の週のイベント) +$n(週ごとの概要.返金と経費)":"",
+    
+    "売り上げの詳細":{
+      "売り上げの詳細.配送料": {
+        "売り上げの詳細.料金 = 売り上げの詳細.配送料": ""
+      },
+      "売り上げの詳細.ベース": {
+        "売り上げの詳細.料金 = 売り上げの詳細.ベース +$n(売り上げの詳細.配達調整金額)": ""
+      },
+      "売り上げの詳細.受け取り料金": {
+        "売り上げの詳細.料金 = $n(売り上げの詳細.距離) +$n(売り上げの詳細.受け渡し料金)+$n(売り上げの詳細.受け取り料金)":""
+      },
+      "売り上げの詳細.プロモーション": {
+        "売り上げの詳細.プロモーション = $n(売り上げの詳細.ブースト) +$n(売り上げの詳細.インセンティブ) +$n(売り上げの詳細.プロモーション2) +$n(売り上げの詳細.クエスト) +$n(売り上げの詳細.クエスト2)": ""
+      },
+      "$not(売り上げの詳細.サービス料)": {
+        "売り上げの詳細.売り上げ = 売り上げの詳細.料金 +$n(売り上げの詳細.プロモーション) +$n(売り上げの詳細.その他の売り上げ) +$n(売り上げの詳細.チップ)": ""
+      },
+      "売り上げの詳細.サービス料": {
+        "$abs(売り上げの詳細.売り上げ - (売り上げの詳細.料金 +$n(売り上げの詳細.プロモーション) +$n(売り上げの詳細.その他の売り上げ) +$n(売り上げの詳細.チップ) +$n(売り上げの詳細.サービス料))) <= 1": ""
+      },
+      "売り上げの詳細.売り上げ = 週ごとの概要.売り上げ":""
+    },
+    "items": {
+      "売り上げの詳細": {
+        "$not(売り上げの詳細.サービス料)": {
+          "売り上げの詳細.売り上げ +$n(週ごとの概要.過去の週のイベント) = $nsum(items.payout)": ""
+        },
+        "売り上げの詳細.サービス料": {
+          "$abs(売り上げの詳細.売り上げ +$n(週ごとの概要.過去の週のイベント) - $nsum(items.payout)) <= $count(items) * 0.5": ""
+        }
+      },
+      "週ごとの概要.支払い": {
+        "週ごとの概要.支払い = -$nsum(items.payin)":""
+      }
+    }
+  }
+}

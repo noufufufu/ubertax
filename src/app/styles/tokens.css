@@ -1,0 +1,75 @@
+@layer tokens, base, components, patterns;
+
+@layer tokens {
+  :root {
+    color-scheme: light;
+    accent-color: #05944f;
+    font-family: 'Segoe UI', 'BIZ UDPGothic', 'Yu Gothic UI', 'Hiragino Sans', 'Meiryo', sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    color: #090d0b;
+    background: #ffffff;
+    font-synthesis: none;
+
+    /* 全面純白ユニファイドサーフェス */
+    --surface: #ffffff;
+    --paper: #ffffff;
+    --surface-subtle: #f3f4f6;
+    --surface-tint: #f8fafc;
+    --surface-hover: #f8fafc;
+
+    /* 文字・境界線（ニュートラルグレー） */
+    --ink: #090d0b;
+    --ink-soft: #27272a;
+    --muted: #52525b;
+    --line: #e5e7eb;
+    --line-subtle: #f1f5f9;
+    --control-border: #d1d5db;
+    --folder-border: #d1d5db;
+
+    /* アクセント＆ステータス */
+    --accent: #05944f;
+    --on-accent: #ffffff;
+    --accent-dark: #046c3a;
+    --accent-soft: #f0fdf4;
+    --row-hover: #f4fbf7;
+    --ok-bg: #dcfce7;
+    --ok-text: #065f46;
+    --danger: #dc2626;
+    --danger-dark: #991b1b;
+    --danger-bg: #fef2f2;
+    --danger-border: #fecaca;
+    --warning-bg: #fffbeb;
+    --warning-border: #fde68a;
+    --warning-text: #78350f;
+
+    /* 配達サービス3社 識別カラー */
+    --svc-uber-dot: #06c167;
+    --svc-uber-bg: #dcfce7;
+    --svc-uber-fg: #065f46;
+    --svc-dmc-dot: #ef4444;
+    --svc-dmc-bg: #fee2e2;
+    --svc-dmc-fg: #991b1b;
+    --svc-rkt-dot: #f59e0b;
+    --svc-rkt-bg: #fef3c7;
+    --svc-rkt-fg: #92400e;
+
+    /* シャドウ・レイアウト・3段階角丸 */
+    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    --main-frame-shadow: 0 4px 16px -4px rgba(5, 148, 79, 0.10);
+    --content-max-width: 60rem;
+    --radius-panel: 1.428rem;
+    --radius-control: 1rem;
+    --radius-pill: 9999px;
+
+    /* タイポグラフィスケール */
+    --text-2xs: .72rem;
+    --text-xs: .76rem;
+    --text-sm: .82rem;
+    --text-base: .82rem;
+    --text-md: .88rem;
+    --text-lg: .98rem;
+    --text-xl: 1.15rem;
+    --text-kpi: 1.75rem;
+  }
+}
