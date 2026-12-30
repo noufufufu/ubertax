@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import {
   generateUberPdfYearWeeks,
   sliceUberStatementForYear,
@@ -18,6 +18,7 @@ import { useYearsStore } from '../stores/years.ts'
 import FileDropZone from './FileDropZone.vue'
 import ImportGuideBar from './ImportGuideBar.vue'
 import ImportProgressOverlay from './ImportProgressOverlay.vue'
+import PdfReportModal from './PdfReportModal.vue'
 
 const props = defineProps<{
   year: number
@@ -145,6 +146,21 @@ const hasMissingWeeks = computed(() =>
   monthCards.value.some(card => card.status === 'missing'),
 )
 
+const reportModalOpen = ref(false)
+const reportTargetFile = shallowRef<File | null>(null)
+const reportErrorContext = ref('')
+
+function openReportModal(file: File | undefined, errorContext: string): void {
+  if (!file) return
+  reportTargetFile.value = file
+  reportErrorContext.value = errorContext
+  reportModalOpen.value = true
+}
+
+function closeReportModal(): void {
+  reportModalOpen.value = false
+}
+
 function markMissingWeeksInactive(): void {
   store.markMissingPeriodsInactive(props.year, 'uber')
   importMessage.value = '未取込の週をすべて「稼働なし」として記録しました。'
@@ -179,6 +195,14 @@ function markMissingWeeksInactive(): void {
             <span v-if="item.status === 'valid' && item.willUpdate" class="status-pill muted">上書き</span>
             <span v-if="item.status === 'valid' && item.statement?.allValidationsPassed" class="status-pill ok">検算OK</span>
             <span v-else-if="item.status === 'valid'" class="status-pill error">要訂正</span>
+            <button
+              v-if="item.file && (item.status === 'error' || (item.status === 'valid' && !item.statement?.allValidationsPassed))"
+              type="button"
+              class="tiny-button report-trigger-btn"
+              @click="openReportModal(item.file, item.error ?? 'Uber Eats 週明細の検算不一致')"
+            >
+              このファイルを報告
+            </button>
           </div>
           <div v-if="item.status === 'valid' && item.statement && slice" class="dry-run-meta">
             <template v-if="slice.isSplitApplied">
@@ -209,6 +233,13 @@ function markMissingWeeksInactive(): void {
         </button>
       </template>
     </ImportProgressOverlay>
+
+    <PdfReportModal
+      :open="reportModalOpen"
+      :file="reportTargetFile"
+      :error-context="reportErrorContext"
+      @close="closeReportModal"
+    />
 
     <ImportGuideBar kind="uber-pdf" />
 
@@ -304,4 +335,5 @@ function markMissingWeeksInactive(): void {
   background: var(--surface-tint);
 }
 .bulk-inactive-note { font-size: var(--text-xs); color: var(--muted); }
+.report-trigger-btn { margin-left: auto; }
 </style>

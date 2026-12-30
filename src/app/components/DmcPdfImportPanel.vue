@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { DmcPaymentStatement } from '../../domain/dmc/index.ts'
 import { loadDmcPdf } from '../../domain/dmc/pdfLoader.ts'
 import { pad2 } from '../../util/date.ts'
@@ -12,6 +12,7 @@ import { useYearsStore } from '../stores/years.ts'
 import FileDropZone from './FileDropZone.vue'
 import ImportGuideBar from './ImportGuideBar.vue'
 import ImportProgressOverlay from './ImportProgressOverlay.vue'
+import PdfReportModal from './PdfReportModal.vue'
 
 const props = defineProps<{
   year: number
@@ -124,6 +125,21 @@ const hasMissingHalves = computed(() =>
   monthCards.value.some(card => card.status === 'missing'),
 )
 
+const reportModalOpen = ref(false)
+const reportTargetFile = shallowRef<File | null>(null)
+const reportErrorContext = ref('')
+
+function openReportModal(file: File | undefined, errorContext: string): void {
+  if (!file) return
+  reportTargetFile.value = file
+  reportErrorContext.value = errorContext
+  reportModalOpen.value = true
+}
+
+function closeReportModal(): void {
+  reportModalOpen.value = false
+}
+
 function markMissingHalvesInactive(): void {
   store.markMissingPeriodsInactive(props.year, 'demaekan')
   importMessage.value = '未取込の半月をすべて「稼働なし」として記録しました。'
@@ -174,6 +190,14 @@ function markMissingHalvesInactive(): void {
               <td class="file-col" :title="item.error ?? item.fileName">
                 <div>{{ item.fileName }}</div>
                 <small v-if="item.error" class="error-text">{{ item.error }}</small>
+                <button
+                  v-if="item.file && (item.status === 'error' || (item.status === 'valid' && !item.statement?.allValidationsPassed))"
+                  type="button"
+                  class="tiny-button report-trigger-btn"
+                  @click="openReportModal(item.file, item.error ?? '出前館 支払通知書の検算要確認')"
+                >
+                  このファイルを報告
+                </button>
               </td>
               <td class="num">{{ item.statement ? `${item.statement.deliveries.length}件` : '—' }}</td>
               <td class="num">{{ item.statement ? formatMoney(grossSalesOf(item.statement)) : '—' }}</td>
@@ -193,13 +217,20 @@ function markMissingHalvesInactive(): void {
       </template>
     </ImportProgressOverlay>
 
+    <PdfReportModal
+      :open="reportModalOpen"
+      :file="reportTargetFile"
+      :error-context="reportErrorContext"
+      @close="closeReportModal"
+    />
+
     <ImportGuideBar kind="demaekan-pdf" />
 
     <FileDropZone
       accept=".pdf,application/pdf"
       drop-label="出前館 支払通知書 PDF をアップロード"
       :title="parsing ? 'PDF を解析中…' : '支払通知書 PDF をここにドロップ、またはクリックして選択'"
-      :note="`${year}年度の PDF を複数まとめて選択可（ブラウザ内のみで解析）`"
+      :note="`${year}年度の PDF を複数まとめて選択可`"
       :disabled="parsing"
       @files="handleFiles"
     />
@@ -337,4 +368,5 @@ function markMissingHalvesInactive(): void {
   background: var(--surface-tint);
 }
 .bulk-inactive-note { font-size: var(--text-xs); color: var(--muted); }
+.report-trigger-btn { margin-top: .25rem; }
 </style>

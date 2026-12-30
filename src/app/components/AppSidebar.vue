@@ -298,11 +298,6 @@ const subTools = computed<SubToolItem[]>(() => {
         </ul>
       </section>
     </nav>
-
-    <div v-if="!collapsed" class="sidebar-footer">
-      <span class="sidebar-footer-dot" aria-hidden="true" />
-      <span>ローカル保存（外部送信なし）</span>
-    </div>
   </aside>
 </template>
 
@@ -485,24 +480,6 @@ const subTools = computed<SubToolItem[]>(() => {
   cursor: not-allowed;
 }
 .nav-pill {
-  flex: none;
-}
-.sidebar-footer {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  gap: .45rem;
-  padding: .65rem .9rem;
-  border-top: 1px solid var(--line);
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  color: var(--muted);
-}
-.sidebar-footer-dot {
-  inline-size: .48rem;
-  block-size: .48rem;
-  border-radius: 50%;
-  background: var(--accent);
   flex: none;
 }
 </style>

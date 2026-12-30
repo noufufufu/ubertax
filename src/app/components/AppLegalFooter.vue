@@ -92,7 +92,7 @@ function onDialogClick(event: MouseEvent): void {
           <div class="about-brand-box">
             <HomeBrand variant="compact" heading-id="legal-about-heading" />
             <p class="about-lead">
-              青色申告をするフードデリバリー配達員のための、完全ブラウザ完結型の帳簿作成＆会計ソフト連携ツールです。
+              青色申告をするフードデリバリー配達員のための、帳簿作成＆会計ソフト連携ツールです。
               公式の期間精算明細から複式簿記の仕訳帳・試算表を自動生成し、主要4大ソフト向けの CSV へ一括変換できます。
             </p>
           </div>
@@ -107,8 +107,8 @@ function onDialogClick(event: MouseEvent): void {
               <p>やよいの青色申告 オンライン・freee・マネーフォワード・フリーウェイ経理 Lite の各インポート形式に検証付きで書き出せます。</p>
             </article>
             <article class="about-card">
-              <h3>完全ローカル動作・送信なし</h3>
-              <p>取り込んだ明細や帳簿はすべてお使いのブラウザ（localStorage）にのみ保存され、外部サーバーへ送信されることはありません。</p>
+              <h3>登録不要・JSON バックアップ</h3>
+              <p>アカウント登録不要ですぐに使え、作成した帳簿は年度ごとの JSON ファイルとして書き出し・復元できます。</p>
             </article>
           </div>
 
@@ -143,10 +143,10 @@ function onDialogClick(event: MouseEvent): void {
           </article>
 
           <article class="terms-block">
-            <h3>2. データの保存とプライバシー（完全ローカル処理）</h3>
+            <h3>2. データの保存とバックアップについて</h3>
             <p>
-              本アプリに入力・取り込みされた売上明細や帳簿データはすべて利用者のブラウザ内（<code>localStorage</code>）にのみ保存され、開発者または第三者のサーバーへ送信・収集されることはありません。
-              ただし、ブラウザのキャッシュ／サイトデータの削除、シークレットモードの終了、端末の故障・買い替え等によって保存データは消失します。
+              本アプリに入力・取り込みされた売上明細や帳簿データは、お使いのブラウザ（<code>localStorage</code>）に保存されます。
+              ブラウザのキャッシュ／サイトデータの削除、シークレットモードの終了、端末の故障・買い替え等によって保存データは消失します。
               必ず「年度・バックアップ」画面から定期的にバックアップファイル（JSON）を書き出して保管してください。
             </p>
           </article>

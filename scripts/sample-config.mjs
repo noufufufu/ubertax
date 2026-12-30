@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 export const PROJECT_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
 
-function readEnvLocalValue(key) {
+export function readEnvLocalValue(key) {
   const envPath = resolve(PROJECT_ROOT, '.env.local')
   if (!existsSync(envPath)) return undefined
   const text = readFileSync(envPath, 'utf8')

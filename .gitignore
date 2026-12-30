@@ -2,7 +2,7 @@
 /dist/
 /cloudflare/
 /docs/
-/.env.local
+/.env*.local
 /.playwright-cli/
 /.vite-dev-server.pid
 /.vite-dev-server.log

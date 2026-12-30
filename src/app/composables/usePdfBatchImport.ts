@@ -2,6 +2,7 @@ import { computed, ref, shallowRef } from 'vue'
 
 export interface PdfBatchPreviewItem<TStatement> {
   fileName: string
+  file?: File
   status: 'valid' | 'other-year' | 'error'
   statement?: TStatement
   error?: string
@@ -56,7 +57,10 @@ export function usePdfBatchImport<TStatement>(options: {
         parseCurrentFile.value = file.name
         try {
           const statement = await options.parseFile(file, signal)
-          outcomes.push(options.classifyStatement(statement, file.name))
+          outcomes.push({
+            ...options.classifyStatement(statement, file.name),
+            file,
+          })
         } catch (error) {
           if (signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
             aborted = true
@@ -64,6 +68,7 @@ export function usePdfBatchImport<TStatement>(options: {
           }
           outcomes.push({
             fileName: file.name,
+            file,
             status: 'error',
             error: error instanceof Error ? error.message : 'PDF を読み込めませんでした。',
           })

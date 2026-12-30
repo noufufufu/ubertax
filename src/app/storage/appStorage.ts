@@ -6,7 +6,7 @@ import type { CalendarMonth } from '../../util/periods.ts'
  * 次期メジャーバージョン移行後は旧名前空間を丸ごと削除できるようにする。
  */
 export const APP_STORAGE_MAJOR = 2026
-export const APP_VERSION = '2026.alpha'
+export const APP_VERSION = '2026.beta'
 
 /** 設定一式を格納する localStorage ルートキー兼プレフィックス */
 export const STORAGE_NAMESPACE = `ubertax:v${APP_STORAGE_MAJOR}`

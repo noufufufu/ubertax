@@ -1,11 +1,10 @@
 # ubertax
 
-A privacy-first, 100% client-side bookkeeping and blue-return (青色申告) tax-filing assistant web application for food delivery couriers in Japan.  
+A bookkeeping and blue-return (青色申告) tax-filing assistant web application for food delivery couriers in Japan.  
 Import official periodic settlement statements from **Uber Eats** (weekly PDF), **Demae-can** (semi-monthly PDF), and **RocketNow** (weekly payout statement), automatically generate double-entry journal entries and trial balances, and export ready-to-import CSV files for major Japanese accounting software.
 
 ## Features
 
-- **100% Client-Side & Privacy-First**: All parsing, bookkeeping, and CSV generation run locally in the browser using `localStorage`. No financial data is sent to any external server.
 - **Unified Periodic Settlement Pipeline**:
   - **Uber Eats**: Weekly earnings statements (PDF)
   - **Demae-can (出前館)**: Semi-monthly payment notification statements (PDF)
@@ -27,10 +26,9 @@ Import official periodic settlement statements from **Uber Eats** (weekly PDF), 
 
 ## 概要・特徴（日本語）
 
-日本の青色申告を行うフードデリバリー配達員向け・**完全クライアントサイド動作**の確定申告・記帳補助 Web アプリケーションです。  
+日本の青色申告を行うフードデリバリー配達員向けの確定申告・記帳補助 Web アプリケーションです。  
 **Uber Eats**（週次売上明細 PDF）、**出前館**（半月支払通知書 PDF）、**RocketNow**（週次支払明細）の公式期間精算明細を取り込み、複式簿記の仕訳帳・試算表を自動生成して、主要会計ソフト向けのインポート用 CSV を出力できます。
 
-- **完全ローカル動作・プライバシー重視**: 明細の読み取り・仕訳計算・CSV 書き出しまですべてブラウザ内（`localStorage`）で完結し、売上データが外部サーバーへ送信されることはありません。
 - **ロックなしの 4 ステップ・パイプライン型ワークスペース**:
   1. **明細を取り込む**（サービス選択・Uber PDF / 出前館 PDF / RocketNow）
   2. **記帳ルール**（消費税区分・期首残高＋上級者向け帳簿スタイル折りたたみ）
