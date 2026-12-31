@@ -1,18 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import {
-  generateUberPdfYearWeeks,
   sliceUberStatementForYear,
-  type UberPdfWeekSlot,
+  uberStatementSalesTotal,
   type UberWeeklyStatement,
 } from '../../domain/uberPdf/index.ts'
 import { loadUberPdf } from '../../domain/uberPdf/pdfLoader.ts'
 import { formatMoney } from '../../util/formatters.ts'
-import { calendarMonths } from '../../util/periods.ts'
 import { useActiveYearData } from '../composables/useActiveYearData.ts'
 import { usePdfBatchImport } from '../composables/usePdfBatchImport.ts'
 import { belongsToUberPdfYear } from '../storage/uberPdfStorage.ts'
-import { getServiceWorkflow, isUberWeekInactive } from '../storage/workflowStorage.ts'
 import { getServiceSettings } from '../storage/yearsStorage.ts'
 import { useYearsStore } from '../stores/years.ts'
 import FileDropZone from './FileDropZone.vue'
@@ -27,7 +24,6 @@ const props = defineProps<{
 const store = useYearsStore()
 const { uberStatements } = useActiveYearData(() => props.year, () => 'uber')
 
-const workflow = computed(() => getServiceWorkflow(store.workflowStates[props.year], 'uber'))
 const boundaryMode = computed(
   () => getServiceSettings(store.years, props.year, 'uber').uberPdfYearBoundaryMode ?? 'split',
 )
@@ -79,42 +75,9 @@ const previewRows = computed(() =>
   previewItems.value.map(item => ({
     item,
     slice: item.statement ? sliceUberStatementForYear(item.statement, props.year, boundaryMode.value) : null,
-    totalSales: item.statement
-      ? item.statement.sales + item.statement.pastWeekEvents + item.statement.refundsAndExpenses
-      : 0,
+    totalSales: item.statement ? uberStatementSalesTotal(item.statement) : 0,
   })),
 )
-
-const statementByWeekStart = computed(() => {
-  const map = new Map<string, UberWeeklyStatement>()
-  for (const s of uberStatements.value) {
-    if (s.period?.startDate) map.set(s.period.startDate, s)
-  }
-  return map
-})
-
-interface WeekRowView {
-  slot: UberPdfWeekSlot
-  statement?: UberWeeklyStatement
-  inactive: boolean
-}
-
-const monthCards = computed(() => {
-  const allWeeks = generateUberPdfYearWeeks(props.year)
-  return calendarMonths.map((month) => {
-    const weeks: WeekRowView[] = allWeeks
-      .filter(w => w.month === month)
-      .map((slot) => {
-        const statement = statementByWeekStart.value.get(slot.weekStart)
-        const inactive = !statement && isUberWeekInactive(workflow.value, slot.weekStart, month)
-        return { slot, statement, inactive }
-      })
-    const importedCount = weeks.filter(w => Boolean(w.statement)).length
-    const allDone = weeks.every(w => Boolean(w.statement) || w.inactive)
-    const status = allDone ? (importedCount > 0 ? 'imported' : 'inactive') : 'missing'
-    return { month, weeks, importedCount, status }
-  })
-})
 
 function commitImport(): void {
   const targets = validPreviewItems.value
@@ -137,15 +100,6 @@ function clearPreview(): void {
   importMessage.value = ''
 }
 
-function toggleWeekInactive(slot: UberPdfWeekSlot, event: Event): void {
-  const checked = (event.target as HTMLInputElement).checked
-  store.setUberWeekInactive(props.year, slot.weekStart, checked, slot.month)
-}
-
-const hasMissingWeeks = computed(() =>
-  monthCards.value.some(card => card.status === 'missing'),
-)
-
 const reportModalOpen = ref(false)
 const reportTargetFile = shallowRef<File | null>(null)
 const reportErrorContext = ref('')
@@ -159,11 +113,6 @@ function openReportModal(file: File | undefined, errorContext: string): void {
 
 function closeReportModal(): void {
   reportModalOpen.value = false
-}
-
-function markMissingWeeksInactive(): void {
-  store.markMissingPeriodsInactive(props.year, 'uber')
-  importMessage.value = '未取込の週をすべて「稼働なし」として記録しました。'
 }
 </script>
 
@@ -210,11 +159,17 @@ function markMissingWeeksInactive(): void {
               ／ 売上 {{ formatMoney(slice.sales) }} / {{ formatMoney(totalSales) }}円
               ／ 現金 {{ formatMoney(slice.cashReceived) }} / {{ formatMoney(item.statement.cashReceived) }}円
               ／ 振込 {{ formatMoney(slice.bankTransferTotal) }} / {{ formatMoney(item.statement.bankTransfer) }}円
+              <template v-if="slice.arrearsCollectionTotal > 0">
+                ／ 返還送金 {{ formatMoney(slice.arrearsCollectionTotal) }}円
+              </template>
             </template>
             <template v-else>
               売上 {{ formatMoney(totalSales) }}円
               ／ 現金 {{ formatMoney(item.statement.cashReceived) }}円
               ／ 振込 {{ formatMoney(item.statement.bankTransfer) }}円
+              <template v-if="slice.arrearsCollectionTotal > 0">
+                ／ 返還送金 {{ formatMoney(slice.arrearsCollectionTotal) }}円
+              </template>
             </template>
           </div>
           <div v-else class="dry-run-meta error-msg">{{ item.error }}</div>
@@ -241,99 +196,24 @@ function markMissingWeeksInactive(): void {
       @close="closeReportModal"
     />
 
-    <ImportGuideBar kind="uber-pdf" />
+    <div class="pdf-import-row">
+      <ImportGuideBar kind="uber-pdf" layout="card" />
 
-    <FileDropZone
-      accept=".pdf,application/pdf"
-      drop-label="Uber Eats 売上明細（週明細）PDF をアップロード"
-      :title="parsing ? 'PDF を解析中…' : 'Uber Eats 売上明細（週明細）PDF をここにドロップ、またはクリックして選択'"
-      note="複数週分をまとめて取り込めます（検算不一致がある週は取り込み後に訂正可能）"
-      :disabled="parsing"
-      @files="handleFiles"
-    />
+      <FileDropZone
+        accept=".pdf,application/pdf"
+        drop-label="Uber Eats 売上明細（週明細）PDF をアップロード"
+        :title="parsing ? 'PDF を解析中…' : 'Uber Eats 売上明細（週明細）PDF をここにドロップ、またはクリックして選択'"
+        note="複数週分をまとめて取り込めます（検算不一致がある週は取り込み後に訂正可能）"
+        :disabled="parsing"
+        @files="handleFiles"
+      />
+    </div>
 
     <p v-if="importMessage && previewItems.length === 0" class="import-msg ok" role="status">{{ importMessage }}</p>
-
-    <div v-if="hasMissingWeeks" class="bulk-inactive-bar">
-      <span class="bulk-inactive-note">稼働しなかった週が残っている場合は、まとめて「稼働なし」にできます。</span>
-      <button type="button" class="mini-button" @click="markMissingWeeksInactive">
-        未取込の週をまとめて「稼働なし」にする
-      </button>
-    </div>
-
-    <div class="months-grid">
-      <div
-        v-for="card in monthCards"
-        :key="card.month"
-        class="month-card"
-        :class="card.status"
-      >
-        <div class="month-card-head">
-          <strong>{{ card.month }}月</strong>
-          <span class="month-badge">{{ card.importedCount }}/{{ card.weeks.length }}週</span>
-        </div>
-        <div class="week-rows">
-          <div
-            v-for="row in card.weeks"
-            :key="row.slot.weekStart"
-            class="week-row"
-            :class="{
-              filled: Boolean(row.statement),
-              warn: Boolean(row.statement && !row.statement.allValidationsPassed),
-              inactive: row.inactive,
-            }"
-          >
-            <span class="week-label" :title="`${row.slot.weekStart} 〜 ${row.slot.weekEnd}`">
-              {{ row.slot.shortLabel }}
-            </span>
-            <span v-if="row.statement && row.statement.allValidationsPassed" class="week-done">✅</span>
-            <span v-else-if="row.statement" class="week-warn" title="検算不一致（要訂正）">⚠</span>
-            <label v-else class="inactive-check">
-              <input
-                type="checkbox"
-                :checked="row.inactive"
-                @change="toggleWeekInactive(row.slot, $event)"
-              >
-              <span>なし</span>
-            </label>
-          </div>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
 <style scoped>
 .split-count { color: var(--accent-dark); font-weight: 600; }
-.week-rows { display: grid; gap: .18rem; }
-.week-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .25rem;
-  padding: .08rem .25rem;
-  border-radius: .2rem;
-  background: var(--surface-subtle);
-  font-size: var(--text-2xs);
-  font-variant-numeric: tabular-nums;
-}
-.week-row.filled { background: rgba(16, 185, 129, 0.12); }
-.week-row.warn { background: var(--warning-bg); }
-.week-row.inactive { opacity: .65; }
-.week-label { color: var(--ink-soft); white-space: nowrap; }
-.week-done { font-size: var(--text-2xs); line-height: 1; }
-.week-warn { font-size: var(--text-2xs); line-height: 1; color: var(--danger); }
-.bulk-inactive-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .45rem .75rem;
-  padding: .45rem .7rem;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface-tint);
-}
-.bulk-inactive-note { font-size: var(--text-xs); color: var(--muted); }
 .report-trigger-btn { margin-left: auto; }
 </style>

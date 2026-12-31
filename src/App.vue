@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppLegalFooter from './app/components/AppLegalFooter.vue'
 import AppSidebar from './app/components/AppSidebar.vue'
 import ConfirmDialog from './app/components/ConfirmDialog.vue'
+import { useAppUpdate } from './app/composables/useAppUpdate.ts'
 import { sections, type SectionDefinition, type SectionKey } from './app/sections.ts'
 import { formatStorageErrorMessage, subscribeStorageError } from './app/storage/appStorage.ts'
 import { useYearsStore } from './app/stores/years.ts'
@@ -16,6 +17,14 @@ const isNarrowViewport = (): boolean =>
 
 const sidebarCollapsed = ref(isNarrowViewport())
 const storageErrorMessage = ref<string | null>(null)
+const {
+  updateAvailable,
+  remoteLatest,
+  dismissed,
+  reloadToUpdate,
+  dismissUpdate,
+} = useAppUpdate()
+const showAppUpdateBanner = computed(() => updateAvailable.value && !dismissed.value)
 
 watch(
   () => route.fullPath,
@@ -81,10 +90,25 @@ const pageTitle = computed(() => {
       class="shell workspace"
       :class="{ 'list-workspace': route.meta.listWorkspace }"
     >
-      <div v-if="pageTitle || store.yearData.stale || storageErrorMessage">
+      <div v-if="pageTitle || showAppUpdateBanner || store.yearData.stale || storageErrorMessage">
         <header v-if="pageTitle" class="workspace-header">
           <h1 id="section-heading" class="workspace-title">{{ pageTitle }}</h1>
         </header>
+        <div v-if="showAppUpdateBanner" class="workspace-update is-info" role="status">
+          <div class="workspace-update-body">
+            <p>
+              <strong>新しいバージョンが公開されています</strong>
+              <span v-if="remoteLatest?.date">（{{ remoteLatest.date }} 更新）</span>
+            </p>
+            <p v-if="remoteLatest?.items?.[0]" class="workspace-update-detail">
+              {{ remoteLatest.items[0] }}
+            </p>
+          </div>
+          <div class="workspace-update-actions">
+            <button type="button" class="button" @click="reloadToUpdate">再読み込みして更新</button>
+            <button type="button" class="button button-secondary" @click="dismissUpdate">後で</button>
+          </div>
+        </div>
         <div v-if="storageErrorMessage" class="workspace-update">
           <p role="alert">{{ storageErrorMessage }}</p>
           <button type="button" class="button button-secondary" @click="dismissStorageError">閉じる</button>

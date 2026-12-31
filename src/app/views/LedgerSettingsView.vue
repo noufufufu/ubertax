@@ -492,7 +492,7 @@ void services
         ← 1. 明細を取り込む
       </RouterLink>
       <RouterLink class="button" :to="{ name: 'review', params: { year } }">
-        次へ：3. 残高・銀行確認 →
+        次へ：3. 残高確認 →
       </RouterLink>
     </footer>
   </section>

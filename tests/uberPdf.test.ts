@@ -9,6 +9,9 @@ import {
   type UberPdfTransformedResult,
   type UberWeeklyStatement,
 } from '../src/domain/uberPdf/index.ts'
+import { buildUberServiceData } from '../src/app/services/uber.ts'
+import { initialServiceYearSettings } from '../src/app/storage/yearsStorage.ts'
+import { initialCommonLedgerSettings } from '../src/domain/ledger/index.ts'
 
 describe('Uber 週明細 PDF 正規化・検算', () => {
   it('通常週の pdfstencil 結果を正規化し、期間・金額・銀行振込日を抽出できる', () => {
@@ -525,5 +528,392 @@ describe('Uber 週明細 PDF 記帳エンジン', () => {
     expect(journal.balances.get('bankTransit')).toBe(500n)
     expect(bankEvents).toHaveLength(1)
     expect(bankEvents[0].settlementDate).toBe('2026-01-20')
+  })
+
+  it('返金と経費の「未払金の回収」を売上から除外して返還送金日・金額を抽出する', () => {
+    const stmt = normalizeUberStencilResult(
+      {
+        pageCount: 8,
+        score: 1,
+        extracted: {
+          週ごとの概要: {
+            開始日: '2月17日(月)',
+            最終日: '2月24日(月)',
+            開始残高: 23412,
+            売り上げ: 41672,
+            過去の週のイベント: 0,
+            返金と経費: 8123,
+            支払い: 63723,
+            受け取った現金: 40311,
+            振込額: 23412,
+            最終残高: 9484,
+          },
+          '返金と経費 の明細': {
+            受け取り額: 8123,
+            未払金の回収: 8123,
+            返金と経費: 8123,
+          },
+          items: [
+            { date: '2月17日', event: '銀行口座に振込済み', payout: 0, payin: -23412, total: 0 },
+            { date: '2月17日', event: '未払金の回収 2月17日 午後12時50分', payout: 0, refund: 8123, payin: 0, total: 0 },
+          ],
+        },
+        transformed: { summary: [{ date: '2025-02-24' }] },
+        validations: [{ expr: 'ok', label: 'ok', ok: true, value: true }],
+      },
+      '明細_2月24日 4時0分.pdf',
+      { hintYear: 2025 },
+    )
+
+    expect(stmt.arrearsCollection).toBe(8123)
+    expect(stmt.arrearsCollectionDate).toBe('2025-02-17')
+    expect(stmt.items[1].isArrearsCollection).toBe(true)
+    expect(stmt.items[1].isCash).toBe(false)
+  })
+
+  it('未払金の回収がある週で売上が過大計上されず、返還送金と翌週の売掛金＋仮払金複合回収が記帳される', () => {
+    const w1: UberWeeklyStatement = {
+      sourceFileName: '明細_2月24日 4時0分.pdf',
+      pageCount: 8,
+      period: {
+        periodKey: '2025-02-17..2025-02-24',
+        startDate: '2025-02-17',
+        endDate: '2025-02-24',
+        startYear: 2025,
+        endYear: 2025,
+        crossesYearBoundary: false,
+        rawPeriod: '2月17日(月)〜2月24日(月)',
+      },
+      openingBalance: 23412,
+      sales: 41672,
+      pastWeekEvents: 0,
+      refundsAndExpenses: 8123,
+      payoutTotal: 63723,
+      cashReceived: 40311,
+      bankTransfer: 23412,
+      closingBalance: 9484,
+      bankTransferDate: '2025-02-17',
+      arrearsCollection: 8123,
+      arrearsCollectionDate: '2025-02-17',
+      items: [
+        { date: '2025-02-17', rawDate: '2月17日', event: '銀行口座に振込済み', payout: 0, payin: -23412, total: 0, isBankTransfer: true, isCash: false },
+        { date: '2025-02-17', rawDate: '2月17日', event: '未払金の回収', payout: 0, refund: 8123, payin: 0, total: 0, isBankTransfer: false, isCash: false, isArrearsCollection: true },
+      ],
+      validations: [],
+      allValidationsPassed: true,
+    }
+
+    const { journal, bankEvents } = buildUberPdfJournal([w1], {
+      year: 2025,
+      useIntermediateAccount: true,
+    })
+
+    expect(journal.issues).toEqual([])
+    expect(journal.balances.get('sales')).toBe(41672n)
+    expect(journal.balances.get('cash')).toBe(40311n)
+    expect(journal.balances.get('receivable')).toBe(0n)
+    expect(journal.balances.get('advance')).toBe(0n)
+    expect(journal.balances.get('depositsHeld')).toBe(0n)
+    expect(journal.balances.get('bankTransit')).toBe(32896n) // 23,412 + 9,484
+    expect(journal.balances.get('bankReturnTransit')).toBe(8123n)
+    expect(bankEvents).toEqual([
+      {
+        recordId: 'uber-pdf:2025-02-17..2025-02-24',
+        periodKey: '2025-02-17..2025-02-24',
+        settlementDate: '2025-02-17',
+        kind: '入金',
+        amount: 23412,
+      },
+      {
+        recordId: 'uber-pdf:2025-02-17..2025-02-24',
+        periodKey: '2025-02-17..2025-02-24',
+        settlementDate: '2025-02-17',
+        kind: '返還送金',
+        amount: 8123,
+      },
+      {
+        recordId: 'uber-pdf:2025-02-24..2025-03-03',
+        periodKey: '2025-02-24..2025-03-03',
+        settlementDate: '2025-02-24',
+        kind: '入金',
+        amount: 9484,
+      },
+    ])
+
+    // 中間仕訳なし（直接消込）でも翌週入金 9,484円が 売掛金 1,361円 + 仮払金 8,123円 で複合消込される
+    const direct = buildUberPdfJournal([w1], {
+      year: 2025,
+      useIntermediateAccount: false,
+    })
+    expect(direct.journal.balances.get('sales')).toBe(41672n)
+    expect(direct.journal.balances.get('advance')).toBe(0n)
+    expect(direct.journal.balances.get('receivable')).toBe(0n)
+    const finalDeposit = direct.journal.entries.find(e => e.date === '2025-02-24' && e.debit.some(d => d.account === 'bank'))
+    expect(finalDeposit?.credit).toEqual([
+      { account: 'receivable', amount: 1361n },
+      { account: 'advance', amount: 8123n },
+    ])
+  })
+
+  it('週途中で未払金の回収があり週全体でも現金＞売上の場合、預り金と仮払金が相殺される', () => {
+    const stmt: UberWeeklyStatement = {
+      sourceFileName: 'w-excess-cash.pdf',
+      pageCount: 1,
+      period: {
+        periodKey: '2025-03-03..2025-03-10',
+        startDate: '2025-03-03',
+        endDate: '2025-03-10',
+        startYear: 2025,
+        endYear: 2025,
+        crossesYearBoundary: false,
+        rawPeriod: '3月3日(月)〜3月10日(月)',
+      },
+      openingBalance: 0,
+      sales: 10000,
+      pastWeekEvents: 0,
+      refundsAndExpenses: 5000,
+      payoutTotal: 15000,
+      cashReceived: 15000,
+      bankTransfer: 0,
+      closingBalance: 0,
+      bankTransferDate: null,
+      arrearsCollection: 5000,
+      arrearsCollectionDate: '2025-03-04',
+      items: [],
+      validations: [],
+      allValidationsPassed: true,
+    }
+
+    for (const omitCashOffsetAsCashSale of [false, true]) {
+      const { journal, bankEvents } = buildUberPdfJournal([stmt], {
+        year: 2025,
+        omitCashOffsetAsCashSale,
+        useIntermediateAccount: true,
+      })
+      expect(journal.issues).toEqual([])
+      expect(journal.balances.get('sales')).toBe(10000n)
+      expect(journal.balances.get('cash')).toBe(15000n)
+      expect(journal.balances.get('advance')).toBe(0n)
+      expect(journal.balances.get('depositsHeld')).toBe(0n)
+      expect(journal.balances.get('receivable')).toBe(0n)
+      expect(bankEvents).toEqual([
+        {
+          recordId: 'uber-pdf:2025-03-03..2025-03-10',
+          periodKey: '2025-03-03..2025-03-10',
+          settlementDate: '2025-03-04',
+          kind: '返還送金',
+          amount: 5000,
+        },
+      ])
+    }
+  })
+
+  it('旧localStorage互換データ（arrearsCollection未設定）でもitemsから未払金の回収を判定し、銀行イベントキーが衝突しない', () => {
+    const legacyStmt: UberWeeklyStatement = {
+      sourceFileName: 'legacy.pdf',
+      pageCount: 1,
+      period: {
+        periodKey: '2025-02-17..2025-02-24',
+        startDate: '2025-02-17',
+        endDate: '2025-02-24',
+        startYear: 2025,
+        endYear: 2025,
+        crossesYearBoundary: false,
+        rawPeriod: '2月17日(月)〜2月24日(月)',
+      },
+      openingBalance: 23412,
+      sales: 41672,
+      pastWeekEvents: 0,
+      refundsAndExpenses: 8123,
+      payoutTotal: 63723,
+      cashReceived: 40311,
+      bankTransfer: 23412,
+      closingBalance: 9484,
+      bankTransferDate: '2025-02-17',
+      items: [
+        { date: '2025-02-17', rawDate: '2月17日', event: '未払金の回収 2月17日 午後12時50分', payout: 0, payin: 0, total: 0, isBankTransfer: false, isCash: false },
+      ],
+      validations: [],
+      allValidationsPassed: true,
+    }
+
+    const serviceData = buildUberServiceData(
+      {
+        year: 2025,
+        commonSettings: initialCommonLedgerSettings(),
+        serviceSettings: initialServiceYearSettings(),
+        openingBalances: {},
+        useIntermediateAccount: true,
+      },
+      [legacyStmt],
+      Date.now(),
+    )
+
+    expect(serviceData.ledger.journal.balances.get('sales')).toBe(41672n)
+    const keys = serviceData.bankEvents.map(e => e.key)
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(serviceData.bankEvents.some(e => e.kind === '返還送金' && e.amount === 8123 && e.settlementDate === '2025-02-17')).toBe(true)
+  })
+
+  it('月末日曜の7日スパン週 (例: 8/25〜9/1) は日曜営業日 (8/31) の月へ計上される', () => {
+    const stmt: UberWeeklyStatement = {
+      sourceFileName: '明細_9月1日 4時0分.pdf',
+      pageCount: 1,
+      period: {
+        periodKey: '2025-08-25..2025-09-01',
+        startDate: '2025-08-25',
+        endDate: '2025-09-01',
+        startYear: 2025,
+        endYear: 2025,
+        crossesYearBoundary: false,
+        rawPeriod: '8月25日(月)〜9月1日(月)',
+      },
+      openingBalance: 0,
+      sales: 37971,
+      pastWeekEvents: 0,
+      refundsAndExpenses: 0,
+      payoutTotal: 0,
+      cashReceived: 0,
+      bankTransfer: 0,
+      closingBalance: 37971,
+      bankTransferDate: null,
+      items: [],
+      validations: [],
+      allValidationsPassed: true,
+    }
+
+    const { journal } = buildUberPdfJournal([stmt], { year: 2025 })
+    const augSales = journal
+      .entriesForMonths([8])
+      .reduce((acc, e) => acc + e.credit.filter(l => l.account === 'sales').reduce((s, l) => s + l.amount, 0n), 0n)
+    const sepSales = journal
+      .entriesForMonths([9])
+      .reduce((acc, e) => acc + e.credit.filter(l => l.account === 'sales').reduce((s, l) => s + l.amount, 0n), 0n)
+
+    expect(augSales).toBe(37971n)
+    expect(sepSales).toBe(0n)
+  })
+
+  it('返金と経費に未払金の回収以外が混在する場合は差額のみ売上に含め、未払金の回収は返還送金にする', () => {
+    const stmt: UberWeeklyStatement = {
+      sourceFileName: 'w-mixed-refund.pdf',
+      pageCount: 1,
+      period: {
+        periodKey: '2025-05-05..2025-05-12',
+        startDate: '2025-05-05',
+        endDate: '2025-05-12',
+        startYear: 2025,
+        endYear: 2025,
+        crossesYearBoundary: false,
+        rawPeriod: '5月5日(月)〜5月12日(月)',
+      },
+      openingBalance: 0,
+      sales: 20000,
+      pastWeekEvents: 0,
+      refundsAndExpenses: 10000,
+      payoutTotal: 0,
+      cashReceived: 0,
+      bankTransfer: 0,
+      closingBalance: 30000,
+      bankTransferDate: null,
+      arrearsCollection: 8000,
+      arrearsCollectionDate: '2025-05-07',
+      items: [],
+      validations: [],
+      allValidationsPassed: true,
+    }
+
+    const { journal, bankEvents } = buildUberPdfJournal([stmt], {
+      year: 2025,
+      useIntermediateAccount: true,
+    })
+
+    expect(journal.balances.get('sales')).toBe(22000n)
+    expect(bankEvents.some(e => e.kind === '返還送金' && e.amount === 8000 && e.settlementDate === '2025-05-07')).toBe(true)
+  })
+
+  it('年またぎ週のsplitモードで未払金の回収があるとき、当年分のみ返還送金・前年分は期首残高へ反映される', () => {
+    const crossStmt: UberWeeklyStatement = {
+      sourceFileName: 'cross-arrears.pdf',
+      pageCount: 1,
+      period: {
+        periodKey: '2024-12-30..2025-01-06',
+        startDate: '2024-12-30',
+        endDate: '2025-01-06',
+        startYear: 2024,
+        endYear: 2025,
+        crossesYearBoundary: true,
+        rawPeriod: '12月30日(月)〜1月6日(月)',
+      },
+      openingBalance: 0,
+      sales: 7000,
+      pastWeekEvents: 0,
+      refundsAndExpenses: 3000,
+      payoutTotal: 5000,
+      cashReceived: 5000,
+      bankTransfer: 0,
+      closingBalance: 5000,
+      bankTransferDate: null,
+      arrearsCollection: 3000,
+      items: [
+        { date: '2024-12-31', rawDate: '12月31日火', event: 'Delivery', payout: 3000, refund: 0, payin: -5000, total: -2000, isBankTransfer: false, isCash: true },
+        { date: '2024-12-31', rawDate: '12月31日火', event: '未払金の回収 12月31日', payout: 0, refund: 2000, payin: 0, total: 0, isBankTransfer: false, isCash: false, isArrearsCollection: true },
+        { date: '2025-01-03', rawDate: '1月3日金', event: 'Delivery', payout: 4000, refund: 0, payin: 0, total: 4000, isBankTransfer: false, isCash: false },
+        { date: '2025-01-04', rawDate: '1月4日土', event: '未払金の回収 1月4日', payout: 0, refund: 1000, payin: 0, total: 5000, isBankTransfer: false, isCash: false, isArrearsCollection: true },
+      ],
+      validations: [],
+      allValidationsPassed: true,
+    }
+
+    const r2024 = buildUberPdfJournal([crossStmt], { year: 2024, yearBoundaryMode: 'split', useIntermediateAccount: true })
+    expect(r2024.journal.balances.get('sales')).toBe(3000n)
+    expect(r2024.bankEvents).toEqual([
+      {
+        recordId: 'uber-pdf:2024-12-30..2025-01-06',
+        periodKey: '2024-12-30..2025-01-06',
+        settlementDate: '2024-12-31',
+        kind: '返還送金',
+        amount: 2000,
+      },
+    ])
+
+    const r2025 = buildUberPdfJournal([crossStmt], { year: 2025, yearBoundaryMode: 'split', useIntermediateAccount: true })
+    expect(r2025.journal.openingBalances.receivable).toBe(0n)
+    expect(r2025.journal.balances.get('sales')).toBe(4000n)
+    expect(r2025.bankEvents.some(e => e.kind === '返還送金' && e.amount === 1000 && e.settlementDate === '2025-01-04')).toBe(true)
+  })
+
+  it('マイナス期首残高 (openingBalance < 0) が期首預り金として反映され売上と相殺される', () => {
+    const stmt: UberWeeklyStatement = {
+      sourceFileName: 'w-neg-open.pdf',
+      pageCount: 1,
+      period: {
+        periodKey: '2025-01-06..2025-01-13',
+        startDate: '2025-01-06',
+        endDate: '2025-01-13',
+        startYear: 2025,
+        endYear: 2025,
+        crossesYearBoundary: false,
+        rawPeriod: '1月6日(月)〜1月13日(月)',
+      },
+      openingBalance: -2500,
+      sales: 10000,
+      pastWeekEvents: 0,
+      refundsAndExpenses: 0,
+      payoutTotal: 0,
+      cashReceived: 0,
+      bankTransfer: 0,
+      closingBalance: 7500,
+      bankTransferDate: null,
+      items: [],
+      validations: [],
+      allValidationsPassed: true,
+    }
+
+    const { journal } = buildUberPdfJournal([stmt], { year: 2025, useIntermediateAccount: true })
+    expect(journal.openingBalances.depositsHeld).toBe(2500n)
+    expect(journal.balances.get('depositsHeld')).toBe(0n)
+    expect(journal.balances.get('receivable')).toBe(0n)
+    expect(journal.balances.get('bankTransit')).toBe(7500n)
   })
 })

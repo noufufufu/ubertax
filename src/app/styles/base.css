@@ -105,6 +105,29 @@
     color: var(--danger-dark);
     font-size: var(--text-base);
   }
+  .workspace-update.is-info {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--ok-text);
+  }
+  .workspace-update-body {
+    display: grid;
+    gap: .15rem;
+    min-width: 0;
+  }
+  .workspace-update-body p {
+    margin: 0;
+  }
+  .workspace-update-detail {
+    font-size: var(--text-xs);
+    color: var(--ink-soft);
+  }
+  .workspace-update-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+  }
 
   .detail-layout {
     width: 100%;

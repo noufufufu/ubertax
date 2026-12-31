@@ -189,8 +189,8 @@ export function buildYearSuiteChecklist(
       label: `銀行取引の整合性確認が ${bankReconciliationRemaining} 件あります`,
       count: bankReconciliationRemaining,
       severity: 'option',
-      routeName: 'review',
-      badgeTarget: 'review',
+      routeName: 'export',
+      badgeTarget: 'export',
     })
   }
   if (unexportedActiveMonthsCount > 0) {

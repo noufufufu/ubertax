@@ -7,61 +7,26 @@ import {
   type TrialBalanceGranularity,
 } from '../../domain/ledger/index.ts'
 import { formatMoney } from '../../util/formatters.ts'
-import HistorySummaryBar, { type HistoryChipItem } from '../components/HistorySummaryBar.vue'
 import SegmentedTabs, { type SegmentedTabOption } from '../components/SegmentedTabs.vue'
 import TrialBalanceTable from '../components/ledger/TrialBalanceTable.vue'
 import { useYearContext } from '../composables/useYearContext.ts'
 import { defaultServiceId, getServiceDefinition, type ServiceId } from '../services.ts'
-import { getBankReconciliationFreshness } from '../storage/workflowStorage.ts'
-import {
-  buildBankEventSnapshot,
-  formatShortDate,
-  summarizeBankReconciliationHistory,
-} from '../workflow/summary.ts'
-
-type ReviewTab = 'trial-balance' | 'bank'
 
 const props = withDefaults(defineProps<{
   year: number
-  initialTab?: ReviewTab
   initialService?: ServiceId
 }>(), {
-  initialTab: 'trial-balance',
   initialService: defaultServiceId,
 })
 
 const route = useRoute()
 const router = useRouter()
 const {
-  store,
   activeData,
-  loading,
   loadFailed,
-  bankEvents,
   enabledServiceIds,
   visibleServices,
-  commonLedgerSettings,
-  bankSettings,
-  workflow,
 } = useYearContext(() => props.year)
-
-const activeTab = ref<ReviewTab>(props.initialTab)
-watch(() => props.initialTab, (next) => {
-  activeTab.value = next
-})
-
-function selectTab(tab: ReviewTab): void {
-  activeTab.value = tab
-  const query = { ...route.query }
-  if (tab === 'trial-balance') delete query.tab
-  else query.tab = tab
-  void router.replace({ name: 'review', params: { year: props.year }, query })
-}
-
-const reviewTabOptions: readonly SegmentedTabOption<ReviewTab>[] = [
-  { value: 'trial-balance', label: '期間別残高試算表' },
-  { value: 'bank', label: '銀行取引の突合チェック（任意）' },
-]
 
 // --- 年度サマリー & ヘルスチェック ---
 const serviceSalesBreakdown = computed(() =>
@@ -180,57 +145,6 @@ const showSpecialOtherCol = computed(() =>
     ),
   ),
 )
-
-// --- 銀行取引突合 ---
-const onlyIncomplete = ref(false)
-const bankServiceFilter = ref<ServiceId | 'all'>('all')
-const bankFilterOptions = computed<SegmentedTabOption<ServiceId | 'all'>[]>(() => [
-  { value: 'all', label: 'すべて' },
-  ...visibleServices.value.map(svc => ({ value: svc.id, label: svc.label })),
-])
-const intermediateAccountName = computed(() =>
-  commonLedgerSettings.value.accountNames.bankTransit?.trim() || defaultAccounts.bankTransit.name,
-)
-
-const bankRows = computed(() =>
-  bankEvents.value
-    .filter(e => bankServiceFilter.value === 'all' || e.serviceId === bankServiceFilter.value)
-    .map((event) => {
-      const snapshot = buildBankEventSnapshot(event)
-      const freshness = getBankReconciliationFreshness(workflow.value, event.key, snapshot)
-      return {
-        ...event,
-        snapshot,
-        reconciled: freshness.status !== 'none',
-        freshnessStatus: freshness.status,
-        reconciledDateLabel: freshness.reconciledAt !== null ? formatShortDate(freshness.reconciledAt) : null,
-      }
-    }),
-)
-
-const visibleBankRows = computed(() =>
-  onlyIncomplete.value ? bankRows.value.filter(r => r.freshnessStatus !== 'valid') : bankRows.value,
-)
-const completedCount = computed(() => bankRows.value.filter(r => r.reconciled).length)
-const changedCount = computed(() => bankRows.value.filter(r => r.freshnessStatus === 'changed').length)
-const historyItems = computed<HistoryChipItem[]>(() =>
-  summarizeBankReconciliationHistory(workflow.value, bankRows.value).map(item => ({
-    key: item.dateKey || 'legacy',
-    dateLabel: item.dateLabel,
-    text: `${item.count}件を突合`,
-    warnText: item.changedCount > 0 ? `（${item.changedCount}件変更あり）` : undefined,
-    isStale: item.changedCount > 0,
-  })),
-)
-
-function toggleReconcile(key: string, snapshot: string, event: Event): void {
-  const checked = (event.target as HTMLInputElement).checked
-  store.setBankReconciliation(props.year, key, checked, snapshot)
-}
-
-function updateSnapshot(key: string, snapshot: string): void {
-  store.setBankReconciliation(props.year, key, true, snapshot)
-}
 </script>
 
 <template>
@@ -311,161 +225,47 @@ function updateSnapshot(key: string, snapshot: string): void {
       </div>
     </section>
 
-    <!-- タブ切替 -->
-    <div class="review-tabs-bar">
-      <SegmentedTabs
-        :model-value="activeTab"
-        :options="reviewTabOptions"
-        label="確認表示の切り替え"
-        @update:model-value="selectTab"
-      />
+    <!-- 期間別残高試算表 -->
+    <div v-if="visibleServices.length === 0" class="detail-panel callout">
+      利用サービスが未選択です。
+      <RouterLink class="text-link inline-link" :to="{ name: 'import', params: { year } }">1. 明細を取り込む</RouterLink>
+      からサービスを選択して明細を取り込んでください。
     </div>
-
-    <!-- タブ 1: 期間別残高試算表 -->
-    <template v-if="activeTab === 'trial-balance'">
-      <div v-if="visibleServices.length === 0" class="detail-panel callout">
-        利用サービスが未選択です。
-        <RouterLink class="text-link inline-link" :to="{ name: 'import', params: { year } }">1. 明細を取り込む</RouterLink>
-        からサービスを選択して明細を取り込んでください。
-      </div>
-      <div v-else-if="loadFailed" class="detail-panel" role="alert">帳簿を読み込めませんでした。</div>
-      <div v-else-if="!trialBalance" class="detail-panel" role="status">残高試算表を作成中…</div>
-      <div v-else class="detail-panel main-frame tb-main-card">
-        <div class="tb-header-bar">
-          <div class="tb-header-title">
-            <span class="svc-dot" :class="`svc-${selectedService}`" aria-hidden="true" />
-            <div>
-              <h3 class="panel-title">{{ activeServiceDef.label }}・{{ granularity === 'half-month' ? '半月次残高試算表' : '週次残高試算表' }}</h3>
-              <p class="panel-note">
-                {{ granularity === 'week'
-                  ? '前週の週末売掛金が翌週の銀行入金で正しく回収されているか、および12/31の次期繰越残高を確認します。'
-                  : '半月ごとの報酬・現金・振込と、12/31の次期繰越残高を確認します。' }}
-              </p>
-            </div>
-          </div>
-          <SegmentedTabs
-            v-if="visibleServices.length > 1"
-            :model-value="selectedService"
-            :options="serviceOptions"
-            label="サービスの切り替え"
-            @update:model-value="selectService"
-          />
-        </div>
-
-        <TrialBalanceTable
-          embedded
-          :year="year"
-          :service="selectedService"
-          :granularity="granularity"
-          :trial-balance="trialBalance"
-          :show-bank-out-col="showBankOutCol"
-          :show-advance-col="showAdvanceCol"
-          :show-special-other-col="showSpecialOtherCol"
-        />
-      </div>
-    </template>
-
-    <!-- タブ 2: 銀行取引の突合チェック（任意） -->
-    <template v-else>
-      <div v-if="loading" class="detail-panel" role="status">取引データを読み込み中…</div>
-      <div v-else-if="loadFailed" class="detail-panel" role="alert">取引データを読み込めませんでした。</div>
-      <div v-else class="detail-panel main-frame bank-panel">
-        <header class="bank-header">
+    <div v-else-if="loadFailed" class="detail-panel" role="alert">帳簿を読み込めませんでした。</div>
+    <div v-else-if="!trialBalance" class="detail-panel" role="status">残高試算表を作成中…</div>
+    <div v-else class="detail-panel main-frame tb-main-card">
+      <div class="tb-header-bar">
+        <div class="tb-header-title">
+          <span class="svc-dot" :class="`svc-${selectedService}`" aria-hidden="true" />
           <div>
-            <h3 class="panel-title">銀行取引の突合チェック（任意・全社横断）</h3>
+            <h3 class="panel-title">{{ activeServiceDef.label }}・{{ granularity === 'half-month' ? '半月次残高試算表' : '週次残高試算表' }}</h3>
             <p class="panel-note">
-              会計ソフト側の銀行連携明細と 1 件ずつ照合したい場合のみ使ってください（省略しても CSV 書き出しに進めます）。
-              現在の設定：<strong>{{ bankSettings.useIntermediateAccount ? `中間科目（${intermediateAccountName}等）を使用` : '中間科目を使用しない（売掛金・預り金等のまま）' }}</strong>
+              {{ granularity === 'week'
+                ? '前週の週末売掛金が翌週の銀行入金で正しく回収されているか、および12/31の次期繰越残高を確認します。'
+                : '半月ごとの報酬・現金・振込と、12/31の次期繰越残高を確認します。' }}
             </p>
           </div>
-
-          <div class="bank-controls">
-            <SegmentedTabs
-              v-if="visibleServices.length > 1"
-              v-model="bankServiceFilter"
-              :options="bankFilterOptions"
-              label="サービスで絞り込み"
-            />
-            <span class="status-pill muted">突合済み {{ completedCount }} / {{ bankRows.length }} 件</span>
-            <span v-if="changedCount > 0" class="status-pill pending">内容変更あり {{ changedCount }} 件</span>
-            <label class="toggle-label">
-              <input v-model="onlyIncomplete" type="checkbox">
-              <span>未突合・変更ありのみ表示</span>
-            </label>
-          </div>
-        </header>
-
-        <HistorySummaryBar label="履歴の要約" :items="historyItems" />
-
-        <p v-if="!bankRows.length" class="empty-note">銀行入金・返還送金の取引はまだありません。</p>
-        <p v-else-if="!visibleBankRows.length" class="empty-note">未確認の項目はありません。</p>
-
-        <div v-else class="table-scroll" tabindex="0">
-          <table class="sheet-table bank-table">
-            <thead>
-              <tr>
-                <th scope="col">状態</th>
-                <th scope="col">サービス</th>
-                <th scope="col">決済日</th>
-                <th scope="col">種別</th>
-                <th scope="col" class="amount">金額</th>
-                <th scope="col">相手科目内訳（会計ソフト側の消込対象）</th>
-                <th scope="col">突合確認</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in visibleBankRows" :key="row.key" :class="{ done: row.reconciled }">
-                <td>
-                  <span v-if="row.freshnessStatus === 'valid'" class="status-pill ok">
-                    {{ row.reconciledDateLabel ? `${row.reconciledDateLabel} 済` : '突合済' }}
-                  </span>
-                  <span
-                    v-else-if="row.freshnessStatus === 'changed'"
-                    class="status-pill pending"
-                    title="突合後に金額または相手科目内訳が変更されました"
-                  >
-                    {{ row.reconciledDateLabel ? `${row.reconciledDateLabel} 済・変更あり` : '変更あり' }}
-                  </span>
-                  <span v-else class="status-pill muted">未突合</span>
-                </td>
-                <td>{{ row.serviceLabel }}</td>
-                <td class="mono">{{ row.settlementDate }}</td>
-                <td>{{ row.kind }}</td>
-                <td class="amount mono">{{ formatMoney(row.amount) }}円</td>
-                <td>
-                  <ul v-if="row.breakdown.length" class="breakdown-list">
-                    <li v-for="(item, i) in row.breakdown" :key="i">
-                      {{ item.accountName }}: {{ formatMoney(item.amount) }}円
-                    </li>
-                  </ul>
-                  <span v-else class="muted-text">-</span>
-                </td>
-                <td>
-                  <div class="reconcile-cell">
-                    <label class="reconcile-check">
-                      <input
-                        type="checkbox"
-                        :checked="row.reconciled"
-                        @change="toggleReconcile(row.key, row.snapshot, $event)"
-                      >
-                      <span>突合済み</span>
-                    </label>
-                    <button
-                      v-if="row.freshnessStatus === 'changed'"
-                      type="button"
-                      class="mini-button"
-                      @click="updateSnapshot(row.key, row.snapshot)"
-                    >
-                      再確認済みにする
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
         </div>
+        <SegmentedTabs
+          v-if="visibleServices.length > 1"
+          :model-value="selectedService"
+          :options="serviceOptions"
+          label="サービスの切り替え"
+          @update:model-value="selectService"
+        />
       </div>
-    </template>
+
+      <TrialBalanceTable
+        embedded
+        :year="year"
+        :service="selectedService"
+        :granularity="granularity"
+        :trial-balance="trialBalance"
+        :show-bank-out-col="showBankOutCol"
+        :show-advance-col="showAdvanceCol"
+        :show-special-other-col="showSpecialOtherCol"
+      />
+    </div>
 
     <!-- 下部パイプラインフッター -->
     <footer class="pipeline-footer">
@@ -544,7 +344,6 @@ function updateSnapshot(key: string, snapshot: string): void {
 .issue-service { font-weight: 700; margin-inline-end: .35rem; }
 .error-hint { margin: 0; }
 .inline-link { min-height: auto; font-size: inherit; margin-inline-start: .35rem; }
-.review-tabs-bar { display: flex; justify-content: flex-start; }
 .tb-main-card {
   display: grid;
   gap: .85rem;
@@ -566,16 +365,6 @@ function updateSnapshot(key: string, snapshot: string): void {
 .tb-header-title .svc-dot {
   margin-top: .35rem;
 }
-.bank-panel { display: grid; gap: .9rem; }
-.bank-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .75rem; }
-.bank-controls { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
-.toggle-label { display: flex; align-items: center; gap: .4rem; cursor: pointer; }
-.bank-table th.amount, .bank-table td.amount { text-align: end; }
-.mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.breakdown-list { list-style: none; margin: 0; padding: 0; }
-.reconcile-cell { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
-.reconcile-check { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
-.empty-note, .muted-text { color: var(--muted); }
 .pipeline-footer {
   display: flex;
   flex-wrap: wrap;

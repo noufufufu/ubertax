@@ -53,7 +53,6 @@ const importViewProps = ({ params, query }: RouteLocationNormalizedLoaded) => ({
   year: Number(params.year),
   initialService: readServiceQuery(query.service),
   month: resolveViewingMonthParam(query.month ?? query.months),
-  openImport: query.import === 'open',
   openServices: query.services === 'open',
 })
 
@@ -68,11 +67,9 @@ const ledgerInspectorProps = ({ params, query }: RouteLocationNormalizedLoaded) 
 }
 
 const reviewViewProps = ({ params, query }: RouteLocationNormalizedLoaded) => {
-  const rawTab = Array.isArray(query.tab) ? query.tab[0] : query.tab
   const rawSvc = Array.isArray(query.service) ? query.service[0] : query.service
   return {
     year: Number(params.year),
-    initialTab: rawTab === 'bank' ? ('bank' as const) : ('trial-balance' as const),
     initialService: isServiceId(rawSvc) ? rawSvc : defaultServiceId,
   }
 }
@@ -82,6 +79,7 @@ const exportViewProps = ({ params, query }: RouteLocationNormalizedLoaded) => {
   return {
     year: Number(params.year),
     initialFormat: typeof rawFmt === 'string' && formatIds.has(rawFmt) ? (rawFmt as ExportFormatId) : undefined,
+    openBank: query.bank === 'open',
   }
 }
 
@@ -226,7 +224,7 @@ export const router = createRouter({
     },
     {
       path: `${yearPath}/bank`,
-      redirect: to => ({ name: 'review', params: { year: to.params.year }, query: { tab: 'bank' } }),
+      redirect: to => ({ name: 'export', params: { year: to.params.year }, query: { bank: 'open' } }),
     },
     {
       path: `${yearPath}/export/settings`,
@@ -279,4 +277,8 @@ router.beforeEach((to) => {
   const targetYear = Number(to.params.year)
   if (!store.years.list.includes(targetYear)) return { name: 'home' }
   void store.selectYear(targetYear)
+
+  if (routeName === 'review' && to.query.tab === 'bank') {
+    return { name: 'export', params: { year: targetYear }, query: { bank: 'open' } }
+  }
 })

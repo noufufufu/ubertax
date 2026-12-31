@@ -37,6 +37,11 @@
                 "type": "number"
                 
               },
+              "refund": {
+                "kind": "value-of",
+                "select": "td[/*//td[3]='返金と経費'][3]//number||td[/*//td[4]='返金と経費'][4]//number||td[/*//td[5]='返金と経費'][5]//number",
+                "type": "number"
+              },
               "payin": {
                 "kind": "value-of",
                 "select": "td[/*//td[3]='支払い'][3]//number||td[/*//td[4]='支払い'][4]//number||td[/*//td[5]='支払い'][5]//number",
@@ -205,6 +210,14 @@
          {
         "kind": "properties",
         "properties": {
+          "受け取り額": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='受け取り額']/td[2]/number"
+          },
+          "未払金の回収": {
+            "kind": "value-of",
+            "select": "//table/tr[td[1]='未払金の回収']/td[2]/number"
+          },
           "返金と経費": {
             "kind": "value-of",
             "select": "//table/tr[td[1]='返金と経費']/td[2]/number"

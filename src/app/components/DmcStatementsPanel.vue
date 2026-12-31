@@ -5,11 +5,11 @@ import { formatMoney } from '../../util/formatters.ts'
 import { calendarMonths, type CalendarMonth } from '../../util/periods.ts'
 import { useActiveYearData } from '../composables/useActiveYearData.ts'
 import { useConfirmDialog } from '../composables/useConfirmDialog.ts'
-import { useImportDrawer } from '../composables/useImportDrawer.ts'
 import { useViewingMonth } from '../composables/useViewingMonth.ts'
 import { getServiceWorkflow, isHalfPeriodInactive, type HalfPeriod } from '../storage/workflowStorage.ts'
 import { useYearsStore } from '../stores/years.ts'
 import { analyzeMonthsWorkflow } from '../workflow/summary.ts'
+import DmcImportStatusPanel from './DmcImportStatusPanel.vue'
 import DmcPdfImportPanel from './DmcPdfImportPanel.vue'
 import type { PeriodTabCounts } from './PeriodTabs.vue'
 import RecordsPanelShell from './RecordsPanelShell.vue'
@@ -17,22 +17,14 @@ import RecordsPanelShell from './RecordsPanelShell.vue'
 const props = withDefaults(defineProps<{
   year: number
   month?: CalendarMonth | null
-  openImport?: boolean
 }>(), {
   month: null,
-  openImport: false,
 })
 
 const store = useYearsStore()
 const { confirm } = useConfirmDialog()
 const { loading, loadFailed, dmcStatements } = useActiveYearData(() => props.year, () => 'demaekan')
 const { rangeLabel, selectMonth } = useViewingMonth(() => props.month)
-const { importOpen, toggleImportPanel, openImportPanel } = useImportDrawer({
-  year: () => props.year,
-  openImport: () => props.openImport,
-  loading,
-  itemCount: () => dmcStatements.value.length,
-})
 
 const expandedKey = ref<string | null>(null)
 const editingKey = ref<string | null>(null)
@@ -159,9 +151,7 @@ async function deleteStatement(stmt: DmcPaymentStatement): Promise<void> {
 
 <template>
   <RecordsPanelShell
-    drawer-id="dmc-import-drawer"
-    toggle-label="PDF取込・状況"
-    :import-open="importOpen"
+    status-drawer-id="dmc-import-status-drawer"
     :imported-months-count="importedMonthsCount"
     :inactive-months-count="inactiveMonthsCount"
     :missing-months-count="missingMonthsCount"
@@ -170,11 +160,14 @@ async function deleteStatement(stmt: DmcPaymentStatement): Promise<void> {
     :loading="loading"
     :load-failed="loadFailed"
     :empty="visibleStatements.length === 0"
-    @toggle-import="toggleImportPanel"
     @select-month="selectMonth"
   >
-    <template #drawer>
+    <template #import>
       <DmcPdfImportPanel :year="year" />
+    </template>
+
+    <template #status>
+      <DmcImportStatusPanel :year="year" />
     </template>
 
     <template #empty>
@@ -182,25 +175,20 @@ async function deleteStatement(stmt: DmcPaymentStatement): Promise<void> {
         {{ month }}月は前半・後半とも「稼働なし」として記録されています。
       </p>
       <p v-else-if="month !== null" class="records-empty-text">
-        {{ month }}月の出前館明細はありません。
+        {{ month }}月の出前館明細はありません。上のドロップエリアから取り込めます。
       </p>
       <p v-else class="records-empty-text">
-        この年度の出前館明細はまだ取り込まれていません。
+        この年度の出前館明細はまだ取り込まれていません。上のドロップエリアから取り込めます。
       </p>
-      <div class="records-empty-actions">
-        <template v-if="month !== null">
-          <label class="inactive-inline-check">
-            <input type="checkbox" :checked="viewingMonthEarlyInactive" @change="toggleViewingHalfInactive('early', $event)">
-            <span>{{ month }}月前半 稼働なし</span>
-          </label>
-          <label class="inactive-inline-check">
-            <input type="checkbox" :checked="viewingMonthLateInactive" @change="toggleViewingHalfInactive('late', $event)">
-            <span>{{ month }}月後半 稼働なし</span>
-          </label>
-        </template>
-        <button v-if="!importOpen" type="button" class="mini-button" @click="openImportPanel">
-          PDF取込を開く
-        </button>
+      <div v-if="month !== null" class="records-empty-actions">
+        <label class="inactive-inline-check">
+          <input type="checkbox" :checked="viewingMonthEarlyInactive" @change="toggleViewingHalfInactive('early', $event)">
+          <span>{{ month }}月前半 稼働なし</span>
+        </label>
+        <label class="inactive-inline-check">
+          <input type="checkbox" :checked="viewingMonthLateInactive" @change="toggleViewingHalfInactive('late', $event)">
+          <span>{{ month }}月後半 稼働なし</span>
+        </label>
       </div>
     </template>
 

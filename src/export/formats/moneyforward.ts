@@ -53,7 +53,7 @@ function sanitizeMfText(text: string, maxLen: number): string {
 export const moneyForwardFormat: ExportFormatDefinition = {
   id: 'moneyforward',
   label: 'マネーフォワード クラウド確定申告',
-  formatDescription: '仕訳帳インポート（27列）',
+  formatDescription: '仕訳帳インポート',
   docsUrl: 'https://biz.moneyforward.com/support/account/guide/import-books/ib01.html',
   encoding: 'utf-8-bom',
   lineEnding: '\r\n',

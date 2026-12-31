@@ -53,22 +53,29 @@ export function buildUberServiceData(
   }
 
   const def = getServiceDefinition('uber')
-  const bankEvents: BankTransactionEvent[] = pdfEvents.map(ev => ({
-    key: serviceBankKey('uber', ev.periodKey),
-    serviceId: 'uber',
-    serviceLabel: def.label,
-    recordId: ev.periodKey,
-    settlementDate: ev.settlementDate,
-    kind: ev.kind,
-    amount: ev.amount,
-    breakdown: buildPeriodBankEventBreakdown(
-      journal,
-      ev.recordId,
-      ev.kind,
-      ev.amount,
-      ctx.useIntermediateAccount,
-    ),
-  }))
+  const seenKeyCounts = new Map<string, number>()
+  const bankEvents: BankTransactionEvent[] = pdfEvents.map((ev) => {
+    const baseSuffix = ev.kind === '入金' ? ev.periodKey : `${ev.periodKey}:return`
+    const count = seenKeyCounts.get(baseSuffix) ?? 0
+    seenKeyCounts.set(baseSuffix, count + 1)
+    const uniqueSuffix = count === 0 ? baseSuffix : `${baseSuffix}:${count}`
+    return {
+      key: serviceBankKey('uber', uniqueSuffix),
+      serviceId: 'uber',
+      serviceLabel: def.label,
+      recordId: ev.periodKey,
+      settlementDate: ev.settlementDate,
+      kind: ev.kind,
+      amount: ev.amount,
+      breakdown: buildPeriodBankEventBreakdown(
+        journal,
+        ev.recordId,
+        ev.kind,
+        ev.amount,
+        ctx.useIntermediateAccount,
+      ),
+    }
+  })
 
   return {
     serviceId: 'uber',

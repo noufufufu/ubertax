@@ -1,7 +1,9 @@
 export {
   buildUberPdfJournal,
+  resolveUberArrearsCollection,
   sliceUberStatementForYear,
   toUberPdfActivities,
+  uberStatementSalesTotal,
   type UberPdfBankEvent,
   type UberPdfBookkeepingResult,
   type UberPdfJournalOptions,

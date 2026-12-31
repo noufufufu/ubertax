@@ -133,7 +133,7 @@ const pipelineSteps = computed<StepNavItem[]>(() => {
     {
       step: 3,
       key: 'review',
-      label: '残高・銀行確認',
+      label: '残高確認',
       to: year ? { name: 'review', params: { year } } : undefined,
       active: rName === 'review',
       badgeText: totalLedgerIssues.value > 0 ? `⚠ ${totalLedgerIssues.value}件` : 'OK',

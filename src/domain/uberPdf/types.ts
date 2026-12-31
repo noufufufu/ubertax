@@ -4,6 +4,7 @@ export interface UberPdfRawItem {
   date?: string
   event?: string
   payout?: number | string
+  refund?: number | string
   payin?: number | string
   total?: number | string
 }
@@ -47,7 +48,11 @@ export interface UberPdfRawExtracted {
   週ごとの概要?: UberPdfRawWeeklySummary
   売り上げの詳細?: UberPdfRawSalesDetail
   '売り上げ の明細 (過去の週)'?: { 料金?: number | string }
-  '返金と経費 の明細'?: { 返金と経費?: number | string }
+  '返金と経費 の明細'?: {
+    受け取り額?: number | string
+    未払金の回収?: number | string
+    返金と経費?: number | string
+  }
 }
 
 export interface UberPdfTransformedEntry {
@@ -87,6 +92,8 @@ export interface UberWeeklyItem {
   event: string
   /** 売上・報酬側金額 (円) */
   payout: number
+  /** 返金と経費側金額 (円、未払金の回収など) */
+  refund?: number
   /** 現金受取・銀行振込側金額 (円、PDF上はマイナス表記) */
   payin: number
   total: number
@@ -94,6 +101,8 @@ export interface UberWeeklyItem {
   isBankTransfer: boolean
   /** 現金受取イベントかどうか */
   isCash: boolean
+  /** 未払金の回収（デビット等の返還送金）イベントかどうか */
+  isArrearsCollection?: boolean
 }
 
 export interface UberWeeklyStatement {
@@ -126,6 +135,10 @@ export interface UberWeeklyStatement {
   }
   /** 銀行振込日（items から抽出できた場合の YYYY-MM-DD） */
   bankTransferDate: string | null
+  /** 返金と経費のうち「未払金の回収」（デビット等による返還送金）額 (円) */
+  arrearsCollection?: number
+  /** 未払金の回収日（items から抽出できた場合の YYYY-MM-DD） */
+  arrearsCollectionDate?: string | null
   /** 個別イベント一覧（年またぎ按分・検算用） */
   items: UberWeeklyItem[]
   validations: ValidationResult[]

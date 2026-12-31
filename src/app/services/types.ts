@@ -121,12 +121,18 @@ export function buildPeriodBankEventBreakdown(
     return [{ accountName, amount: BigInt(amount) }]
   }
 
-  const entry = journal.entries.find(e =>
+  const amountBig = BigInt(amount)
+  const matchesKind = (e: (typeof journal.entries)[number]) =>
     e.recordId?.startsWith(`${recordPrefix}:`)
     && (kind === '入金'
       ? e.debit.some(l => l.account === journal.bankIn)
-      : e.credit.some(l => l.account === journal.bankOut)),
-  )
+      : e.credit.some(l => l.account === journal.bankOut))
+  const matchesAmount = (e: (typeof journal.entries)[number]) =>
+    (kind === '入金' ? e.debit : e.credit).reduce((acc, l) => acc + l.amount, 0n) === amountBig
+
+  const entry =
+    journal.entries.find(e => matchesKind(e) && matchesAmount(e))
+    ?? journal.entries.find(matchesKind)
   if (entry) {
     const counterLines = kind === '入金' ? entry.credit : entry.debit
     if (counterLines.length > 0) {

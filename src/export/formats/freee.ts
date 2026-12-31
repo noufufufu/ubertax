@@ -55,7 +55,7 @@ function freeeTaxAmount(
 export const freeeFormat: ExportFormatDefinition = {
   id: 'freee',
   label: 'freee 会計',
-  formatDescription: '仕訳インポート（標準33列）',
+  formatDescription: '仕訳インポート',
   docsUrl: 'https://support.freee.co.jp/hc/ja/articles/204847430-%E3%81%9D%E3%81%AE%E4%BB%96%E3%81%AE%E4%BC%9A%E8%A8%88%E3%82%BD%E3%83%95%E3%83%88%E3%81%8B%E3%82%89%E4%BB%95%E8%A8%B3%E3%83%87%E3%83%BC%E3%82%BF%E3%82%92%E7%A7%BB%E8%A1%8C%E3%81%99%E3%82%8B',
   encoding: 'utf-8-bom',
   lineEnding: '\r\n',

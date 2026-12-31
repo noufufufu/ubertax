@@ -56,7 +56,7 @@ function yayoiFlag(line: ExpandedLine): string {
 export const yayoiFormat: ExportFormatDefinition = {
   id: 'yayoi',
   label: 'やよいの青色申告 オンライン',
-  formatDescription: '弥生データのインポート（25列）',
+  formatDescription: '弥生データのインポート',
   docsUrl: 'https://support.yayoi-kk.co.jp/product/aoiro_ol/import_m_01.html',
   encoding: 'shift-jis',
   lineEnding: '\r\n',

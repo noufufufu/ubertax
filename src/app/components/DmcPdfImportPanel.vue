@@ -2,12 +2,9 @@
 import { computed, ref, shallowRef } from 'vue'
 import type { DmcPaymentStatement } from '../../domain/dmc/index.ts'
 import { loadDmcPdf } from '../../domain/dmc/pdfLoader.ts'
-import { pad2 } from '../../util/date.ts'
 import { formatMoney } from '../../util/formatters.ts'
-import { calendarMonths } from '../../util/periods.ts'
 import { useActiveYearData } from '../composables/useActiveYearData.ts'
 import { usePdfBatchImport } from '../composables/usePdfBatchImport.ts'
-import { getServiceWorkflow, isHalfPeriodInactive, type HalfPeriod } from '../storage/workflowStorage.ts'
 import { useYearsStore } from '../stores/years.ts'
 import FileDropZone from './FileDropZone.vue'
 import ImportGuideBar from './ImportGuideBar.vue'
@@ -20,8 +17,6 @@ const props = defineProps<{
 
 const store = useYearsStore()
 const { dmcStatements } = useActiveYearData(() => props.year, () => 'demaekan')
-
-const workflow = computed(() => getServiceWorkflow(store.workflowStates[props.year], 'demaekan'))
 
 const existingByKey = computed(() => {
   const map = new Map<string, DmcPaymentStatement>()
@@ -70,30 +65,6 @@ const {
   },
 })
 
-const monthCards = computed(() =>
-  calendarMonths.map((month) => {
-    const mm = pad2(month)
-    const early = existingByKey.value.get(`${props.year}${mm}early`)
-    const late = existingByKey.value.get(`${props.year}${mm}late`)
-    const earlyInactive = isHalfPeriodInactive(workflow.value, month, 'early')
-    const lateInactive = isHalfPeriodInactive(workflow.value, month, 'late')
-    const earlyDone = Boolean(early) || earlyInactive
-    const lateDone = Boolean(late) || lateInactive
-    const hasAny = Boolean(early || late)
-    const status: 'imported' | 'inactive' | 'missing' = earlyDone && lateDone
-      ? (hasAny ? 'imported' : 'inactive')
-      : 'missing'
-    return {
-      month,
-      early,
-      late,
-      earlyInactive,
-      lateInactive,
-      status,
-    }
-  }),
-)
-
 function grossSalesOf(s: DmcPaymentStatement): number {
   return s.regularReward + s.itemCompensation + s.campaignReward + s.otherAdjustment
 }
@@ -116,15 +87,6 @@ function clearPreview(): void {
   importMessage.value = ''
 }
 
-function toggleHalfInactive(month: number, half: HalfPeriod, event: Event): void {
-  const checked = (event.target as HTMLInputElement).checked
-  store.setHalfPeriodInactive(props.year, month, half, checked, 'demaekan')
-}
-
-const hasMissingHalves = computed(() =>
-  monthCards.value.some(card => card.status === 'missing'),
-)
-
 const reportModalOpen = ref(false)
 const reportTargetFile = shallowRef<File | null>(null)
 const reportErrorContext = ref('')
@@ -138,11 +100,6 @@ function openReportModal(file: File | undefined, errorContext: string): void {
 
 function closeReportModal(): void {
   reportModalOpen.value = false
-}
-
-function markMissingHalvesInactive(): void {
-  store.markMissingPeriodsInactive(props.year, 'demaekan')
-  importMessage.value = '未取込の半月をすべて「稼働なし」として記録しました。'
 }
 </script>
 
@@ -224,59 +181,17 @@ function markMissingHalvesInactive(): void {
       @close="closeReportModal"
     />
 
-    <ImportGuideBar kind="demaekan-pdf" />
+    <div class="pdf-import-row">
+      <ImportGuideBar kind="demaekan-pdf" layout="card" />
 
-    <FileDropZone
-      accept=".pdf,application/pdf"
-      drop-label="出前館 支払通知書 PDF をアップロード"
-      :title="parsing ? 'PDF を解析中…' : '支払通知書 PDF をここにドロップ、またはクリックして選択'"
-      :note="`${year}年度の PDF を複数まとめて選択可`"
-      :disabled="parsing"
-      @files="handleFiles"
-    />
-
-    <div v-if="hasMissingHalves" class="bulk-inactive-bar">
-      <span class="bulk-inactive-note">稼働しなかった期間が残っている場合は、まとめて「稼働なし」にできます。</span>
-      <button type="button" class="mini-button" @click="markMissingHalvesInactive">
-        未取込の半月をまとめて「稼働なし」にする
-      </button>
-    </div>
-
-    <div class="months-grid">
-      <div
-        v-for="card in monthCards"
-        :key="card.month"
-        class="month-card"
-        :class="card.status"
-      >
-        <strong class="month-title">{{ card.month }}月</strong>
-        <div class="half-rows">
-          <div class="half-row" :class="{ filled: Boolean(card.early), inactive: !card.early && card.earlyInactive }">
-            <span class="half-tag">前</span>
-            <span v-if="card.early" class="half-count">✅{{ card.early.deliveries.length }}件</span>
-            <label v-else class="inactive-check">
-              <input
-                type="checkbox"
-                :checked="card.earlyInactive"
-                @change="toggleHalfInactive(card.month, 'early', $event)"
-              >
-              <span>稼働なし</span>
-            </label>
-          </div>
-          <div class="half-row" :class="{ filled: Boolean(card.late), inactive: !card.late && card.lateInactive }">
-            <span class="half-tag">後</span>
-            <span v-if="card.late" class="half-count">✅{{ card.late.deliveries.length }}件</span>
-            <label v-else class="inactive-check">
-              <input
-                type="checkbox"
-                :checked="card.lateInactive"
-                @change="toggleHalfInactive(card.month, 'late', $event)"
-              >
-              <span>稼働なし</span>
-            </label>
-          </div>
-        </div>
-      </div>
+      <FileDropZone
+        accept=".pdf,application/pdf"
+        drop-label="出前館 支払通知書 PDF をアップロード"
+        :title="parsing ? 'PDF を解析中…' : '支払通知書 PDF をここにドロップ、またはクリックして選択'"
+        :note="`${year}年度の PDF を複数まとめて選択可`"
+        :disabled="parsing"
+        @files="handleFiles"
+      />
     </div>
 
     <p v-if="importMessage && previewItems.length === 0" class="import-msg ok" role="status">{{ importMessage }}</p>
@@ -324,49 +239,5 @@ function markMissingHalvesInactive(): void {
   color: var(--danger);
   white-space: normal;
 }
-.month-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: .35rem;
-  padding: .26rem .42rem;
-}
-.month-title {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.half-rows {
-  display: grid;
-  gap: .14rem;
-  min-width: 0;
-}
-.half-row {
-  display: flex;
-  align-items: center;
-  gap: .25rem;
-  white-space: nowrap;
-  font-size: var(--text-2xs);
-}
-.half-tag {
-  color: var(--muted);
-  font-weight: 600;
-}
-.half-count {
-  color: var(--accent-dark);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.bulk-inactive-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .45rem .75rem;
-  padding: .45rem .7rem;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface-tint);
-}
-.bulk-inactive-note { font-size: var(--text-xs); color: var(--muted); }
 .report-trigger-btn { margin-top: .25rem; }
 </style>

@@ -75,6 +75,35 @@ async function buildLedgerFixtures() {
   return result
 }
 
+async function discoverUberCsvFixtures() {
+  const formatDir = join(sampleDir, 'uber-csv', 'fixture')
+  if (!existsSync(formatDir)) return {}
+
+  const files = (await readdir(formatDir))
+    .filter(f => /^\d{4}\.csv$/i.test(f))
+    .sort()
+  const result = {}
+  for (const file of files) {
+    const year = file.slice(0, 4)
+    result[year] = relative(sampleDir, join(formatDir, file)).replace(/\\/g, '/')
+  }
+  return result
+}
+
+async function discoverUberPdfFixtures() {
+  const formatDir = join(sampleDir, 'uber-pdf')
+  const years = await listYearDirs(formatDir)
+  const result = {}
+  for (const year of years) {
+    const dir = join(formatDir, year)
+    const files = await readdir(dir)
+    if (files.some(f => f.endsWith('_週ごとの概要.csv'))) {
+      result[year] = relative(sampleDir, dir).replace(/\\/g, '/')
+    }
+  }
+  return result
+}
+
 async function discoverDmcFixtures() {
   const formatDir = join(sampleDir, 'dmc-pdf')
   const fixtureRoot = join(formatDir, 'fixture')
@@ -100,6 +129,8 @@ async function discoverDmcFixtures() {
 
 const manifest = {
   generatedAt: new Date().toISOString(),
+  uberCsv: await discoverUberCsvFixtures(),
+  uberPdf: await discoverUberPdfFixtures(),
   dmcPdf: await discoverDmcFixtures(),
   ledger: await buildLedgerFixtures(),
 }

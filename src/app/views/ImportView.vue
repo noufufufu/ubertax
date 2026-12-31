@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { CalendarMonth } from '../../util/periods.ts'
 import DmcStatementsPanel from '../components/DmcStatementsPanel.vue'
@@ -13,12 +13,10 @@ const props = withDefaults(defineProps<{
   year: number
   initialService?: ServiceId
   month?: CalendarMonth | null
-  openImport?: boolean
   openServices?: boolean
 }>(), {
   initialService: undefined,
   month: null,
-  openImport: false,
   openServices: false,
 })
 
@@ -26,14 +24,32 @@ const route = useRoute()
 const router = useRouter()
 const { store, enabledServiceIds, visibleServices, suiteSummary } = useYearContext(() => props.year)
 
-const serviceSelectorOpen = ref(props.openServices || enabledServiceIds.value.length === 0)
+const serviceDialogEl = ref<HTMLDialogElement | null>(null)
+const serviceDialogTitleId = useId()
+const draftInitialServices = ref<ServiceId[]>([])
 
 watch(
-  () => props.year,
-  () => {
-    serviceSelectorOpen.value = props.openServices || enabledServiceIds.value.length === 0
+  () => [props.year, visibleServices.value.length] as const,
+  ([, count]) => {
+    if (count === 0) {
+      draftInitialServices.value = []
+    }
   },
 )
+
+function toggleInitialDraftService(id: ServiceId, checked: boolean): void {
+  const current = new Set(draftInitialServices.value)
+  if (checked) current.add(id)
+  else current.delete(id)
+  draftInitialServices.value = services.map(s => s.id).filter(sid => current.has(sid))
+}
+
+function commitInitialServices(): void {
+  const next = services.map(s => s.id).filter(sid => draftInitialServices.value.includes(sid))
+  if (next.length === 0) return
+  store.updateEnabledServices(props.year, next)
+  activeService.value = next[0]
+}
 
 const activeService = ref<ServiceId>(
   props.initialService && enabledServiceIds.value.includes(props.initialService)
@@ -53,6 +69,72 @@ watch(
     }
   },
 )
+
+function openServiceDialog(): void {
+  const dialog = serviceDialogEl.value
+  if (!dialog || dialog.open) return
+  dialog.showModal()
+}
+
+function closeServiceDialog(): void {
+  serviceDialogEl.value?.close()
+}
+
+function onServiceDialogClose(): void {
+  if ('services' in route.query) {
+    const query = { ...route.query }
+    delete query.services
+    void router.replace({ name: 'import', params: { year: props.year }, query })
+  }
+}
+
+watch(
+  () => [props.openServices, props.year, visibleServices.value.length] as const,
+  ([shouldOpen, , count]) => {
+    if (shouldOpen && count > 0) {
+      openServiceDialog()
+    }
+  },
+)
+
+let pressedOutside = false
+
+function isOutsideDialog(event: PointerEvent, dialog: HTMLDialogElement): boolean {
+  const r = dialog.getBoundingClientRect()
+  return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom
+}
+
+function onDialogPointerDown(event: PointerEvent): void {
+  const dialog = serviceDialogEl.value
+  if (!dialog) return
+  pressedOutside = isOutsideDialog(event, dialog)
+}
+
+function onDialogPointerUp(event: PointerEvent): void {
+  const dialog = serviceDialogEl.value
+  if (!dialog) return
+  if (pressedOutside && isOutsideDialog(event, dialog)) {
+    dialog.close()
+  }
+  pressedOutside = false
+}
+
+onMounted(() => {
+  if (props.openServices && visibleServices.value.length > 0) {
+    openServiceDialog()
+  }
+  const dialog = serviceDialogEl.value
+  if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return
+  dialog.addEventListener('pointerdown', onDialogPointerDown)
+  dialog.addEventListener('pointerup', onDialogPointerUp)
+})
+
+onBeforeUnmount(() => {
+  const dialog = serviceDialogEl.value
+  if (!dialog) return
+  dialog.removeEventListener('pointerdown', onDialogPointerDown)
+  dialog.removeEventListener('pointerup', onDialogPointerUp)
+})
 
 function selectServiceTab(id: ServiceId): void {
   activeService.value = id
@@ -83,10 +165,32 @@ function serviceBadge(id: ServiceId): { text: string; tone: 'ok' | 'pending' } {
 
 <template>
   <section class="detail-layout import-layout" aria-labelledby="section-heading">
-    <!-- 上部：利用サービス選択＆切替バー -->
-    <header class="detail-panel service-bar" :class="{ 'main-frame': visibleServices.length === 0 }">
-      <div class="service-bar-top">
-        <div v-if="visibleServices.length > 0" class="service-tabs" role="tablist" aria-label="取り込むサービスの切り替え">
+    <!-- 初回・未選択時のみインラインでサービス選択を表示 -->
+    <div v-if="visibleServices.length === 0" class="detail-panel main-frame empty-service-panel">
+      <div class="no-service-heading">
+        <h2 class="panel-title">利用する配達サービスを選んでください</h2>
+        <p class="panel-note">利用しているサービスをすべて選び、「取り込みを始める」を押してください（あとからいつでも変更できます）。</p>
+      </div>
+      <ServiceSelectionPanel
+        :selected-services="draftInitialServices"
+        @toggle-service="toggleInitialDraftService"
+      />
+      <div class="empty-service-actions">
+        <button
+          type="button"
+          class="button"
+          :disabled="draftInitialServices.length === 0"
+          @click="commitInitialServices"
+        >
+          {{ draftInitialServices.length > 0 ? `選択した ${draftInitialServices.length} サービスで取り込みを始める →` : 'サービスを1つ以上選択してください' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- 通常時：メインフレーム直結のサービス切替タブ＋明細取り込み・一覧 -->
+    <div v-else class="import-workspace main-frame">
+      <header class="import-service-header">
+        <div class="service-tabs" role="tablist" aria-label="取り込むサービスの切り替え">
           <button
             v-for="svc in visibleServices"
             :key="svc.id"
@@ -104,50 +208,64 @@ function serviceBadge(id: ServiceId): { text: string; tone: 'ok' | 'pending' } {
             </span>
           </button>
         </div>
-        <div v-else class="no-service-heading">
-          <h2 class="panel-title">利用する配達サービスを選んでください</h2>
-          <p class="panel-note">選択すると、すぐに明細の取り込み画面が表示されます。</p>
-        </div>
 
         <button
-          v-if="visibleServices.length > 0"
           type="button"
           class="mini-button"
-          :aria-expanded="serviceSelectorOpen"
-          @click="serviceSelectorOpen = !serviceSelectorOpen"
+          @click="openServiceDialog"
         >
-          {{ serviceSelectorOpen ? 'サービス選択を閉じる ▴' : '＋ 利用サービスの選択・変更' }}
+          利用サービスの変更
         </button>
-      </div>
+      </header>
 
-      <div v-if="visibleServices.length === 0 || serviceSelectorOpen" class="service-selector-body">
-        <ServiceSelectionPanel
-          :selected-services="enabledServiceIds"
-          @toggle-service="toggleService"
+      <div class="import-panel-host">
+        <UberStatementsPanel
+          v-if="activeService === 'uber'"
+          :year="year"
+          :month="month"
+        />
+        <DmcStatementsPanel
+          v-else-if="activeService === 'demaekan'"
+          :year="year"
+          :month="month"
+        />
+        <RocketNowStatementsPanel
+          v-else-if="activeService === 'rocketnow'"
+          :year="year"
+          :month="month"
         />
       </div>
-    </header>
-
-    <!-- メイン領域：選択中サービスの明細取り込み・一覧 -->
-    <div v-if="visibleServices.length > 0" class="import-panel-host">
-      <UberStatementsPanel
-        v-if="activeService === 'uber'"
-        :year="year"
-        :month="month"
-        :open-import="openImport"
-      />
-      <DmcStatementsPanel
-        v-else-if="activeService === 'demaekan'"
-        :year="year"
-        :month="month"
-        :open-import="openImport"
-      />
-      <RocketNowStatementsPanel
-        v-else-if="activeService === 'rocketnow'"
-        :year="year"
-        :month="month"
-      />
     </div>
+
+    <!-- 利用サービス選択モーダル -->
+    <dialog
+      ref="serviceDialogEl"
+      v-bind="({ closedby: 'any' } as Record<string, string>)"
+      class="service-dialog"
+      :aria-labelledby="serviceDialogTitleId"
+      @close="onServiceDialogClose"
+    >
+      <div class="service-dialog-inner">
+        <header class="service-dialog-head">
+          <h2 :id="serviceDialogTitleId">利用する配達サービスの選択・変更</h2>
+          <button type="button" class="mini-button" @click="closeServiceDialog">閉じる</button>
+        </header>
+
+        <div class="service-dialog-body">
+          <p class="service-dialog-note">
+            この年度で利用している配達サービスを選んでください。チェックを外しても取り込み済みの明細データは削除されません。
+          </p>
+          <ServiceSelectionPanel
+            :selected-services="enabledServiceIds"
+            @toggle-service="toggleService"
+          />
+        </div>
+
+        <footer class="service-dialog-footer">
+          <button type="button" class="button" autofocus @click="closeServiceDialog">完了</button>
+        </footer>
+      </div>
+    </dialog>
 
     <!-- 下部パイプラインフッター（ロックなし） -->
     <footer class="pipeline-footer">
@@ -165,16 +283,27 @@ function serviceBadge(id: ServiceId): { text: string; tone: 'ok' | 'pending' } {
   align-content: start;
   gap: .9rem;
 }
-.service-bar {
+.empty-service-panel {
   display: grid;
-  gap: .85rem;
+  gap: .9rem;
 }
-.service-bar-top {
+.empty-service-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: .25rem;
+}
+.import-workspace {
+  overflow: hidden;
+}
+.import-service-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: .6rem 1rem;
+  gap: .55rem 1rem;
+  padding: .65rem .9rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-tint);
 }
 .service-tabs {
   display: inline-flex;
@@ -206,27 +335,69 @@ function serviceBadge(id: ServiceId): { text: string; tone: 'ok' | 'pending' } {
   color: var(--ink);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
-.service-selector-body {
-  padding-top: .5rem;
-  border-top: 1px solid var(--line);
-}
-.import-panel-host :deep(.table-view) {
-  border: 2px solid var(--accent);
-  border-radius: var(--radius-panel);
-  background: var(--paper);
-  box-shadow: var(--main-frame-shadow);
-  overflow: hidden;
-}
+.import-panel-host :deep(.table-view),
 .import-panel-host :deep(.table-panel) {
   border: 0;
   border-radius: 0;
+  box-shadow: none;
 }
-.import-panel-host :deep(.detail-layout) {
-  gap: 0;
+
+.service-dialog {
+  width: min(94vw, 42rem);
+  max-height: 88dvh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 22px 54px -16px rgba(15, 23, 42, .42);
 }
-.import-panel-host :deep(.detail-layout > *) {
-  max-width: none;
+.service-dialog:modal {
+  overscroll-behavior: contain;
 }
+.service-dialog::backdrop {
+  background: rgba(15, 23, 42, .45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.service-dialog-inner {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: 88dvh;
+}
+.service-dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: .9rem 1.15rem;
+  border-bottom: 1px solid var(--line);
+}
+.service-dialog-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--ink);
+}
+.service-dialog-body {
+  display: grid;
+  gap: .75rem;
+  overflow-y: auto;
+  padding: 1rem 1.15rem;
+}
+.service-dialog-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  line-height: 1.5;
+}
+.service-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: .75rem 1.15rem;
+  border-top: 1px solid var(--line);
+  background: var(--surface-subtle);
+}
+
 .pipeline-footer {
   display: flex;
   flex-wrap: wrap;

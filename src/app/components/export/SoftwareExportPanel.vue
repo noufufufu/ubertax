@@ -5,6 +5,7 @@ import { accounts as defaultAccounts } from '../../../domain/ledger/index.ts'
 import {
   getExportFormat,
   type ExportFilePart,
+  type ExportFormatDefinition,
   type ExportFormatId,
   type ExportResult,
 } from '../../../export/index.ts'
@@ -24,6 +25,13 @@ import ExportPeriodSelector, { type ExportPeriodMode } from './ExportPeriodSelec
 import ExportResultPanel from './ExportResultPanel.vue'
 import SoftwareExportSettingsPanel from './SoftwareExportSettingsPanel.vue'
 
+export interface ExportCompletedPayload {
+  message: string
+  encoding: ExportFormatDefinition['encoding']
+  parts: readonly ExportFilePart[]
+  hasWarnings: boolean
+}
+
 const props = withDefaults(defineProps<{
   year: number
   format: ExportFormatId
@@ -31,6 +39,10 @@ const props = withDefaults(defineProps<{
 }>(), {
   embedded: false,
 })
+
+const emit = defineEmits<{
+  exported: [payload: ExportCompletedPayload]
+}>()
 
 const { store, activeData, commonLedgerSettings, bankSettings, workflow } = useYearContext(() => props.year)
 
@@ -124,12 +136,12 @@ function persistSettings(showMessage = true): void {
   settingsSavedMessage.value = showMessage ? '書き出し設定を保存しました。' : ''
 }
 
-function generateExport(): void {
+function exportAndDownload(): void {
   if (!activeData.value || !selectedMonths.value.length) {
     exportResult.value = null
     return
   }
-  exportResult.value = executeSoftwareExport({
+  const result = executeSoftwareExport({
     year: props.year,
     months: selectedMonths.value,
     format: selectedFormat.value,
@@ -139,12 +151,13 @@ function generateExport(): void {
     settings: activeSettings.value,
     serviceTags: serviceTags.value,
   })
+  exportResult.value = result
   exportedMessage.value = ''
-}
 
-function downloadAllParts(): void {
-  const result = exportResult.value
-  if (!result || result.issues.length > 0 || !selectedMonths.value.length || !result.parts.length) return
+  if (result.issues.length > 0 || result.rows.length === 0 || result.parts.length === 0) {
+    return
+  }
+
   for (const part of result.parts) {
     downloadExportFile(part, result.encoding)
   }
@@ -152,7 +165,14 @@ function downloadAllParts(): void {
   const fileNote = result.parts.length > 1
     ? `${result.parts.length}ファイルに分割して作成`
     : `${result.parts[0].filename} を作成`
-  exportedMessage.value = `${selectedFormat.value.label} 形式で ${rangeLabel.value}（${result.rows.length}行・${fileNote}）し、書き出し済みとして記録しました。`
+  const message = `${selectedFormat.value.label} 形式で ${rangeLabel.value}（${result.rows.length}行・${fileNote}）し、書き出し済みとして記録しました。`
+  exportedMessage.value = message
+  emit('exported', {
+    message,
+    encoding: result.encoding,
+    parts: result.parts,
+    hasWarnings: result.warnings.length > 0,
+  })
 }
 
 function downloadSinglePart(part: ExportFilePart): void {
@@ -170,15 +190,13 @@ function markExportedOnly(): void {
 
 <template>
   <div class="export-main-panel" :class="embedded ? 'export-embedded' : 'detail-panel'">
-    <header class="export-head">
+    <header v-if="!embedded" class="export-head">
       <div>
-        <component :is="embedded ? 'h3' : 'h2'" class="panel-title">
+        <h2 class="panel-title">
           {{ selectedFormat.label }} 向け CSV 書き出し
-        </component>
+        </h2>
         <p class="format-spec">
-          <span>{{ selectedFormat.formatDescription }}</span>
-          <span>{{ selectedFormat.encoding === 'shift-jis' ? 'Shift-JIS (MS932)' : 'UTF-8 (BOM付き)' }}</span>
-          <span>{{ selectedFormat.columns.length }}列・ヘッダ{{ selectedFormat.hasHeader ? 'あり' : 'なし' }}</span>
+          <span>形式：{{ selectedFormat.formatDescription }}</span>
           <span>
             中間仕訳：{{
               bankSettings?.useIntermediateAccount
@@ -188,14 +206,6 @@ function markExportedOnly(): void {
           </span>
         </p>
       </div>
-      <a
-        class="text-link spec-link"
-        :href="selectedFormat.docsUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        インポート仕様 ↗
-      </a>
     </header>
 
     <ExportPeriodSelector
@@ -244,8 +254,7 @@ function markExportedOnly(): void {
       :all-export-valid="allExportValid"
       :export-result="exportResult"
       :exported-message="exportedMessage"
-      @generate="generateExport"
-      @download-all="downloadAllParts"
+      @export-and-download="exportAndDownload"
       @download-part="downloadSinglePart"
       @mark-exported-only="markExportedOnly"
     />
@@ -253,12 +262,11 @@ function markExportedOnly(): void {
 </template>
 
 <style scoped>
-.export-main-panel { display: grid; gap: 1.15rem; }
+.export-main-panel { display: grid; gap: 1.05rem; }
 .export-embedded {
-  padding: .9rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--paper);
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 .export-head {
   display: flex;

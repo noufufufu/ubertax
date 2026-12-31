@@ -3,14 +3,15 @@ import { computed, reactive, ref, watch } from 'vue'
 import {
   applyManualUberWeeklyEdit,
   monthOfUberPdfStatement,
+  resolveUberArrearsCollection,
   sliceUberStatementForYear,
+  uberStatementSalesTotal,
   type UberWeeklyStatement,
 } from '../../domain/uberPdf/index.ts'
 import { formatMoney } from '../../util/formatters.ts'
 import { calendarMonths, type CalendarMonth } from '../../util/periods.ts'
 import { useActiveYearData } from '../composables/useActiveYearData.ts'
 import { useConfirmDialog } from '../composables/useConfirmDialog.ts'
-import { useImportDrawer } from '../composables/useImportDrawer.ts'
 import { useViewingMonth } from '../composables/useViewingMonth.ts'
 import { getServiceWorkflow } from '../storage/workflowStorage.ts'
 import { getServiceSettings } from '../storage/yearsStorage.ts'
@@ -18,27 +19,20 @@ import { useYearsStore } from '../stores/years.ts'
 import { analyzeMonthsWorkflow } from '../workflow/summary.ts'
 import type { PeriodTabCounts } from './PeriodTabs.vue'
 import RecordsPanelShell from './RecordsPanelShell.vue'
+import UberImportStatusPanel from './UberImportStatusPanel.vue'
 import UberPdfImportPanel from './UberPdfImportPanel.vue'
 
 const props = withDefaults(defineProps<{
   year: number
   month?: CalendarMonth | null
-  openImport?: boolean
 }>(), {
   month: null,
-  openImport: false,
 })
 
 const store = useYearsStore()
 const { confirm } = useConfirmDialog()
 const { loading, loadFailed, uberStatements } = useActiveYearData(() => props.year, () => 'uber')
 const { rangeLabel, selectMonth } = useViewingMonth(() => props.month)
-const { importOpen, toggleImportPanel, openImportPanel } = useImportDrawer({
-  year: () => props.year,
-  openImport: () => props.openImport,
-  loading,
-  itemCount: () => uberStatements.value.length,
-})
 
 const editingKey = ref<string | null>(null)
 const editForm = reactive({
@@ -50,6 +44,8 @@ const editForm = reactive({
   bankTransfer: 0,
   closingBalance: 0,
   bankTransferDate: '',
+  arrearsCollection: 0,
+  arrearsCollectionDate: '',
 })
 
 watch(() => props.year, () => {
@@ -88,7 +84,7 @@ const statementRows = computed(() =>
     key: statement.period?.periodKey ?? statement.sourceFileName,
     statement,
     slice: sliceUberStatementForYear(statement, props.year, boundaryMode.value),
-    totalSales: statement.sales + statement.pastWeekEvents + statement.refundsAndExpenses,
+    totalSales: uberStatementSalesTotal(statement),
   })),
 )
 
@@ -114,6 +110,8 @@ function startEdit(s: UberWeeklyStatement): void {
   editForm.bankTransfer = s.bankTransfer
   editForm.closingBalance = s.closingBalance
   editForm.bankTransferDate = s.bankTransferDate ?? ''
+  editForm.arrearsCollection = resolveUberArrearsCollection(s)
+  editForm.arrearsCollectionDate = s.arrearsCollectionDate ?? ''
 }
 
 function cancelEdit(): void {
@@ -130,6 +128,8 @@ function saveEdit(s: UberWeeklyStatement): void {
     bankTransfer: Math.round(Number(editForm.bankTransfer) || 0),
     closingBalance: Math.round(Number(editForm.closingBalance) || 0),
     bankTransferDate: editForm.bankTransferDate.trim() || null,
+    arrearsCollection: Math.max(0, Math.round(Number(editForm.arrearsCollection) || 0)),
+    arrearsCollectionDate: editForm.arrearsCollectionDate.trim() || null,
   })
   store.importUberPdfStatements(props.year, [updated])
   editingKey.value = null
@@ -163,9 +163,7 @@ const viewingMonthInactive = computed(() =>
 
 <template>
   <RecordsPanelShell
-    drawer-id="uber-pdf-import-drawer"
-    toggle-label="PDF取込・状況"
-    :import-open="importOpen"
+    status-drawer-id="uber-import-status-drawer"
     :imported-months-count="importedMonthsCount"
     :inactive-months-count="inactiveMonthsCount"
     :missing-months-count="missingMonthsCount"
@@ -176,15 +174,18 @@ const viewingMonthInactive = computed(() =>
     :empty="visibleStatements.length === 0"
     loading-text="週明細を読み込み中…"
     load-failed-text="週明細を読み込めませんでした。"
-    @toggle-import="toggleImportPanel"
     @select-month="selectMonth"
   >
     <template #extra-badges>
       <span v-if="invalidCount > 0" class="status-pill error">⚠ 要訂正 {{ invalidCount }}週</span>
     </template>
 
-    <template #drawer>
+    <template #import>
       <UberPdfImportPanel :year="year" />
+    </template>
+
+    <template #status>
+      <UberImportStatusPanel :year="year" />
     </template>
 
     <template #empty>
@@ -192,16 +193,13 @@ const viewingMonthInactive = computed(() =>
         {{ month }}月は「稼働なし」として記録されています。
       </p>
       <p v-else class="records-empty-text">
-        {{ rangeLabel }}の週明細 PDF はまだ取り込まれていません。
+        {{ rangeLabel }}の週明細 PDF はまだ取り込まれていません。上のドロップエリアから取り込めます。
       </p>
-      <div class="records-empty-actions">
-        <label v-if="month !== null" class="inactive-inline-check">
+      <div v-if="month !== null" class="records-empty-actions">
+        <label class="inactive-inline-check">
           <input type="checkbox" :checked="viewingMonthInactive" @change="toggleViewingMonthInactive">
           <span>{{ month }}月は稼働なし</span>
         </label>
-        <button v-if="!importOpen" type="button" class="mini-button" @click="openImportPanel">
-          PDF取込を開く
-        </button>
       </div>
     </template>
 
@@ -253,6 +251,9 @@ const viewingMonthInactive = computed(() =>
                   <span class="total-denom"> / {{ formatMoney(s.bankTransfer) }}</span>
                 </template>
                 <template v-else>{{ formatMoney(s.bankTransfer) }}</template>
+                <div v-if="slice.arrearsCollectionTotal > 0" class="sub-meta">
+                  返還送金 -{{ formatMoney(slice.arrearsCollectionTotal) }}
+                </div>
               </td>
               <td class="num">{{ formatMoney(s.closingBalance) }}</td>
               <td>
@@ -321,6 +322,14 @@ const viewingMonthInactive = computed(() =>
                     <label>
                       <span>銀行振込日 (YYYY-MM-DD)</span>
                       <input v-model="editForm.bankTransferDate" type="date">
+                    </label>
+                    <label>
+                      <span>未払金の回収（返還送金）</span>
+                      <input v-model.number="editForm.arrearsCollection" type="number" min="0" step="1">
+                    </label>
+                    <label>
+                      <span>返還送金日 (YYYY-MM-DD)</span>
+                      <input v-model="editForm.arrearsCollectionDate" type="date">
                     </label>
                   </div>
                   <div class="edit-actions">

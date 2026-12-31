@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import { services, type ServiceId } from '../services.ts'
-import ServiceFileGuide, { type ServiceFileGuideKind } from './ServiceFileGuide.vue'
 
 const props = defineProps<{
   selectedServices: readonly ServiceId[]
@@ -10,12 +8,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   toggleService: [serviceId: ServiceId, checked: boolean]
 }>()
-
-const expandedService = ref<ServiceId | null>(null)
-
-function toggleExpand(id: ServiceId): void {
-  expandedService.value = expandedService.value === id ? null : id
-}
 
 function setSelected(id: ServiceId, selected: boolean): void {
   emit('toggleService', id, selected)
@@ -26,12 +18,6 @@ function modeBadgeLabel(id: ServiceId): string {
   if (id === 'rocketnow') return '支払明細書 (手入力／AI補助)'
   return '支払通知書 (PDF)'
 }
-
-function guideKindFor(id: ServiceId): ServiceFileGuideKind {
-  if (id === 'uber') return 'uber-pdf'
-  if (id === 'rocketnow') return 'rocketnow-manual'
-  return 'demaekan-pdf'
-}
 </script>
 
 <template>
@@ -40,10 +26,7 @@ function guideKindFor(id: ServiceId): ServiceFileGuideKind {
       v-for="svc in services"
       :key="svc.id"
       class="service-card"
-      :class="{
-        'is-selected': props.selectedServices.includes(svc.id),
-        'is-expanded': expandedService === svc.id,
-      }"
+      :class="{ 'is-selected': props.selectedServices.includes(svc.id) }"
     >
       <div class="service-row">
         <button
@@ -61,6 +44,7 @@ function guideKindFor(id: ServiceId): ServiceFileGuideKind {
           </span>
           <span class="service-info">
             <span class="service-title-line">
+              <span class="svc-dot" :class="`svc-${svc.id}`" aria-hidden="true" />
               <strong>{{ svc.label }}</strong>
               <span class="status-pill" :class="props.selectedServices.includes(svc.id) ? 'ok' : 'muted'">
                 {{ props.selectedServices.includes(svc.id) ? `利用中・${modeBadgeLabel(svc.id)}` : modeBadgeLabel(svc.id) }}
@@ -69,19 +53,6 @@ function guideKindFor(id: ServiceId): ServiceFileGuideKind {
             <small>{{ svc.description }}</small>
           </span>
         </button>
-
-        <button
-          type="button"
-          class="mini-button expand-btn"
-          :aria-expanded="expandedService === svc.id"
-          @click="toggleExpand(svc.id)"
-        >
-          {{ expandedService === svc.id ? '取得ガイドを閉じる ▴' : '取得ガイド・見本 ▾' }}
-        </button>
-      </div>
-
-      <div v-if="expandedService === svc.id" class="service-drawer">
-        <ServiceFileGuide :kind="guideKindFor(svc.id)" />
       </div>
     </div>
   </div>
@@ -155,10 +126,4 @@ function guideKindFor(id: ServiceId): ServiceFileGuideKind {
   gap: .45rem;
 }
 .service-info small { color: var(--muted); font-size: var(--text-base); }
-.expand-btn { flex: none; }
-.service-drawer {
-  padding: .9rem 1rem 1rem;
-  border-top: 1px solid var(--line);
-  background: var(--surface-subtle);
-}
 </style>

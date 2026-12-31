@@ -150,9 +150,15 @@ export function postActivityPeriods(
           if (remainingCash > 0n) {
             journal.transfer(ctx, activity.cashLabel ?? `${activity.label} 現金代引預り`, 'cash', 'depositsHeld', remainingCash)
           }
-          const offset = minBigInt(journal.balances.availableReceivable(payout), journal.balances.get('depositsHeld'))
+          const availRec = journal.balances.availableReceivable(payout)
+          const offset = minBigInt(availRec > 0n ? availRec : 0n, journal.balances.get('depositsHeld'))
           if (offset > 0n) {
             journal.transfer(ctx, activity.offsetLabel ?? `${activity.label} 現金代引相殺`, 'depositsHeld', 'receivable', offset)
+          }
+          const availAdv = journal.balances.availableAdvance(payout)
+          const advOffset = minBigInt(availAdv > 0n ? availAdv : 0n, journal.balances.get('depositsHeld'))
+          if (advOffset > 0n) {
+            journal.transfer(ctx, `${activity.label} 仮払金相殺`, 'depositsHeld', 'advance', advOffset)
           }
         } else {
           // 原則記帳: 売上総額を「売掛金 / 売上」、現金預りを「現金 / 預り金」
@@ -163,9 +169,15 @@ export function postActivityPeriods(
             journal.transfer(ctx, activity.cashLabel ?? `${activity.label} 現金代引預り`, 'cash', 'depositsHeld', cashReceived)
           }
           if (options.offsetMode === 'immediate') {
-            const offset = minBigInt(journal.balances.availableReceivable(payout), journal.balances.get('depositsHeld'))
+            const availRec = journal.balances.availableReceivable(payout)
+            const offset = minBigInt(availRec > 0n ? availRec : 0n, journal.balances.get('depositsHeld'))
             if (offset > 0n) {
               journal.transfer(ctx, activity.offsetLabel ?? `${activity.label} 現金代引相殺`, 'depositsHeld', 'receivable', offset)
+            }
+            const availAdv = journal.balances.availableAdvance(payout)
+            const advOffset = minBigInt(availAdv > 0n ? availAdv : 0n, journal.balances.get('depositsHeld'))
+            if (advOffset > 0n) {
+              journal.transfer(ctx, `${activity.label} 仮払金相殺`, 'depositsHeld', 'advance', advOffset)
             }
           }
         }
@@ -218,6 +230,17 @@ export function postActivityPeriods(
           }
           const periodLabel = period.label ?? period.key
           journal.transfer(boundaryCtx, `${periodLabel} 現金代引相殺`, 'depositsHeld', 'receivable', offsetAmount)
+        }
+        const availAdv = journal.balances.availableAdvance(payout)
+        const advOffset = minBigInt(availAdv > 0n ? availAdv : 0n, journal.balances.get('depositsHeld'))
+        if (advOffset > 0n) {
+          const boundaryCtx: JournalContext = {
+            date: period.end,
+            businessDate: period.end,
+            selectionDate: period.end,
+          }
+          const periodLabel = period.label ?? period.key
+          journal.transfer(boundaryCtx, `${periodLabel} 仮払金相殺`, 'depositsHeld', 'advance', advOffset)
         }
       }
     }

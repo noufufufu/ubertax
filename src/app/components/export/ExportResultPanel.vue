@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import type { ExportFilePart, ExportFormatDefinition, ExportResult } from '../../../export/index.ts'
 
-const props = defineProps<{
+defineProps<{
   format: ExportFormatDefinition
   canGenerate: boolean
   hasSelectedMonths: boolean
@@ -12,32 +11,35 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  generate: []
-  downloadAll: []
+  exportAndDownload: []
   downloadPart: [part: ExportFilePart]
   markExportedOnly: []
 }>()
-
-const previewCsv = computed(() =>
-  (props.exportResult?.csv ?? '').split(/\r?\n/).slice(0, 10).join('\n'),
-)
 </script>
 
 <template>
   <section class="export-section" aria-label="CSV書き出しの実行">
-    <div class="generate-row">
+    <div class="export-actions">
       <button
         class="button"
         type="button"
         :disabled="!canGenerate || !hasSelectedMonths"
-        @click="emit('generate')"
+        @click="emit('exportAndDownload')"
       >
-        CSV書き出しを作成（検証・プレビュー）
+        CSV を書き出してダウンロード
+      </button>
+      <button
+        class="button button-secondary"
+        type="button"
+        :disabled="!hasSelectedMonths"
+        @click="emit('markExportedOnly')"
+      >
+        {{ allExportValid ? '書き出し日時のみ更新' : '書き出し済みとして記録' }}
       </button>
     </div>
 
     <template v-if="exportResult">
-      <p class="result-summary">
+      <p v-if="exportResult.issues.length === 0 && exportResult.rows.length > 0" class="result-summary">
         対象仕訳：<strong>{{ exportResult.entryCount.toLocaleString() }}件</strong>
         （CSV <strong>{{ exportResult.rows.length.toLocaleString() }}行</strong>
         <template v-if="exportResult.excludedEntryCount > 0">
@@ -52,32 +54,26 @@ const previewCsv = computed(() =>
         ）
       </p>
 
-      <div class="callout" :class="exportResult.issues.length ? 'error' : 'ok'">
-        <p v-if="!exportResult.issues.length" class="validation-title">
-          ✅ フォーマット検証OK（エラーなし・{{ exportResult.rows.length }}行）
+      <div v-if="exportResult.issues.length > 0" class="callout error">
+        <p class="validation-title" role="alert">
+          ❗ フォーマット検証エラー（{{ exportResult.issues.length }}件・書き出し不可）
         </p>
-        <template v-else>
-          <p class="validation-title" role="alert">
-            ❗ フォーマット検証エラー（{{ exportResult.issues.length }}件・書き出し不可）
-          </p>
-          <ul class="issue-list">
-            <li v-for="(issue, idx) in exportResult.issues.slice(0, 10)" :key="idx">
-              {{ issue.row }}行目：{{ issue.message }}
-            </li>
-          </ul>
-        </template>
-      </div>
-
-      <div v-if="exportResult.warnings.length" class="callout warning" role="status">
-        <p class="validation-title">❓ 確認推奨（{{ exportResult.warnings.length }}件・このまま書き出しも可能です）</p>
         <ul class="issue-list">
-          <li v-for="(w, idx) in exportResult.warnings" :key="idx">{{ w.message }}</li>
+          <li v-for="(issue, idx) in exportResult.issues.slice(0, 10)" :key="idx">
+            {{ issue.row }}行目：{{ issue.message }}
+          </li>
         </ul>
       </div>
 
-      <div v-if="exportResult.rows.length" class="preview-block">
-        <h3 class="preview-heading">CSV プレビュー（先頭10行）</h3>
-        <pre class="code-box">{{ previewCsv }}</pre>
+      <div v-else-if="exportResult.rows.length === 0" class="callout">
+        <p class="validation-title">選択中の期間に書き出し対象の仕訳はありません。</p>
+      </div>
+
+      <div v-if="exportResult.warnings.length" class="callout warning" role="status">
+        <p class="validation-title">❓ 確認推奨（{{ exportResult.warnings.length }}件・このままインポートも可能です）</p>
+        <ul class="issue-list">
+          <li v-for="(w, idx) in exportResult.warnings" :key="idx">{{ w.message }}</li>
+        </ul>
       </div>
 
       <div v-if="exportResult.parts.length > 1 && !exportResult.issues.length" class="parts-box">
@@ -90,25 +86,6 @@ const previewCsv = computed(() =>
         </ul>
       </div>
 
-      <div class="export-actions">
-        <button
-          class="button"
-          type="button"
-          :disabled="exportResult.issues.length > 0 || exportResult.rows.length === 0"
-          @click="emit('downloadAll')"
-        >
-          {{ exportResult.parts.length > 1 ? `全${exportResult.parts.length}ファイルをダウンロードして書き出し済みにする` : 'CSVをダウンロードして書き出し済みにする' }}
-        </button>
-        <button
-          class="button button-secondary"
-          type="button"
-          :disabled="!hasSelectedMonths"
-          @click="emit('markExportedOnly')"
-        >
-          {{ allExportValid ? '書き出し日時のみ更新' : '書き出し済みとして記録' }}
-        </button>
-      </div>
-
       <p v-if="exportedMessage" class="status-text" role="status">{{ exportedMessage }}</p>
     </template>
   </section>
@@ -116,23 +93,11 @@ const previewCsv = computed(() =>
 
 <style scoped>
 .export-section { display: grid; gap: .7rem; }
-.generate-row { display: flex; align-items: center; gap: .75rem; }
+.export-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem .9rem; }
 .result-summary { margin: 0; color: var(--muted); }
 .result-summary strong { color: var(--ink); }
 .validation-title { margin: 0; font-weight: 700; }
 .issue-list { margin: .35rem 0 0; padding-inline-start: 1.2rem; display: grid; gap: .2rem; }
-.preview-block { display: grid; gap: .35rem; }
-.preview-heading { margin: 0; font-size: var(--text-xs); color: var(--muted); }
-.code-box {
-  margin: 0;
-  padding: .6rem .75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface-subtle);
-  font-size: var(--text-xs);
-  overflow-x: auto;
-  line-height: 1.45;
-}
 .parts-box {
   padding: .6rem .8rem;
   border: 1px solid var(--line);
@@ -141,6 +106,5 @@ const previewCsv = computed(() =>
 }
 .parts-title { margin: 0 0 .35rem; color: var(--muted); }
 .parts-list { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .25rem; }
-.export-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem .9rem; }
 .status-text { margin: 0; color: var(--accent-dark); font-weight: 600; }
 </style>

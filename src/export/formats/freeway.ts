@@ -61,7 +61,7 @@ const freewayAccountCodeRule = (value: string): string | null => (
 export const freewayFormat: ExportFormatDefinition = {
   id: 'freeway',
   label: 'フリーウェイ経理 Lite',
-  formatDescription: '602 テキストファイル変換（17列）',
+  formatDescription: '602 テキストファイル変換',
   docsUrl: 'https://faq.freeway-japan.com/faq/show/365',
   encoding: 'shift-jis',
   lineEnding: '\r\n',

@@ -53,8 +53,19 @@ export function createYearWorkflowActions(ctx: YearStoreContext) {
     serviceId: ServiceId = defaultServiceId,
   ): void {
     const swf = ensureServiceWorkflow(year, serviceId)
-    if (inactive) swf.inactiveMonths[month] = true
-    else delete swf.inactiveMonths[month]
+    if (inactive) {
+      swf.inactiveMonths[month] = true
+    } else {
+      delete swf.inactiveMonths[month]
+      if (serviceId === 'uber') {
+        for (const slot of generateUberPdfYearWeeks(year).filter(w => w.month === month)) {
+          delete swf.inactivePeriods[uberPdfWeekInactiveKey(slot.weekStart)]
+        }
+      } else if (serviceId === 'demaekan') {
+        delete swf.inactivePeriods[halfPeriodKey(month, 'early')]
+        delete swf.inactivePeriods[halfPeriodKey(month, 'late')]
+      }
+    }
     saveWorkflowStates(workflowStates)
   }
 

@@ -1,19 +1,24 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import changelogData from '../changelog.json'
+import type { ChangelogEntry } from '../composables/useAppUpdate.ts'
 import { APP_VERSION } from '../storage/appStorage.ts'
 import SegmentedTabs, { type SegmentedTabOption } from './SegmentedTabs.vue'
 import HomeBrand from './home/HomeBrand.vue'
 
-type LegalTab = 'about' | 'terms'
+type LegalTab = 'about' | 'changelog' | 'terms'
 
 const REPO_URL = 'https://github.com/noufufufu/ubertax'
 const ISSUES_URL = `${REPO_URL}/issues`
+const changelog = changelogData as readonly ChangelogEntry[]
+const latestUpdateDate = changelog[0]?.date ?? null
 
 const dialogEl = ref<HTMLDialogElement | null>(null)
 const activeTab = ref<LegalTab>('about')
 
 const tabOptions: readonly SegmentedTabOption<LegalTab>[] = [
   { value: 'about', label: 'このアプリについて' },
+  { value: 'changelog', label: '更新履歴' },
   { value: 'terms', label: '免責事項' },
 ]
 
@@ -40,6 +45,10 @@ function onDialogClick(event: MouseEvent): void {
         このアプリについて
       </button>
       <span class="footer-sep" aria-hidden="true">/</span>
+      <button type="button" class="footer-link" @click="openDialog('changelog')">
+        更新履歴
+      </button>
+      <span class="footer-sep" aria-hidden="true">/</span>
       <button type="button" class="footer-link" @click="openDialog('terms')">
         免責事項
       </button>
@@ -53,17 +62,6 @@ function onDialogClick(event: MouseEvent): void {
         改善要望・不具合報告 (GitHub) ↗
       </a>
     </nav>
-
-    <div class="app-footer-meta">
-      <a
-        class="footer-link footer-license"
-        :href="REPO_URL"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        ソースコード (GitHub) ↗
-      </a>
-    </div>
   </footer>
 
   <dialog
@@ -76,7 +74,13 @@ function onDialogClick(event: MouseEvent): void {
       <header class="legal-dialog-head">
         <div class="legal-dialog-tabs">
           <h2 id="legal-dialog-title" class="sr-only">
-            {{ activeTab === 'about' ? 'このアプリについて' : '免責事項' }}
+            {{
+              activeTab === 'about'
+                ? 'このアプリについて'
+                : activeTab === 'changelog'
+                  ? '更新履歴'
+                  : '免責事項'
+            }}
           </h2>
           <SegmentedTabs
             v-model="activeTab"
@@ -115,7 +119,10 @@ function onDialogClick(event: MouseEvent): void {
           <dl class="about-meta-list">
             <div>
               <dt>バージョン</dt>
-              <dd>{{ APP_VERSION }}</dd>
+              <dd>
+                {{ APP_VERSION }}
+                <span v-if="latestUpdateDate">（最終更新 {{ latestUpdateDate }}）</span>
+              </dd>
             </div>
             <div>
               <dt>ソースコード・改善要望</dt>
@@ -130,6 +137,15 @@ function onDialogClick(event: MouseEvent): void {
               </dd>
             </div>
           </dl>
+        </section>
+
+        <section v-else-if="activeTab === 'changelog'" class="legal-section changelog-list">
+          <article v-for="entry in changelog" :key="entry.date" class="changelog-entry">
+            <h3>{{ entry.date }}</h3>
+            <ul>
+              <li v-for="(item, idx) in entry.items" :key="idx">{{ item }}</li>
+            </ul>
+          </article>
         </section>
 
         <section v-else class="legal-section terms-list">
@@ -189,8 +205,7 @@ function onDialogClick(event: MouseEvent): void {
   color: var(--muted);
 }
 
-.app-footer-links,
-.app-footer-meta {
+.app-footer-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -219,10 +234,6 @@ function onDialogClick(event: MouseEvent): void {
 .footer-sep {
   color: var(--control-border);
   user-select: none;
-}
-
-.footer-license {
-  font-variant-numeric: tabular-nums;
 }
 
 .legal-dialog {
@@ -339,24 +350,36 @@ function onDialogClick(event: MouseEvent): void {
   color: var(--ink);
 }
 
-.terms-list {
+.terms-list,
+.changelog-list {
   gap: .85rem;
 }
 
-.terms-block {
+.terms-block,
+.changelog-entry {
   display: grid;
-  gap: .3rem;
+  gap: .35rem;
   padding: .8rem .95rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--surface-tint);
 }
 
-.terms-block h3 {
+.terms-block h3,
+.changelog-entry h3 {
   margin: 0;
   font-size: var(--text-md);
   font-weight: 800;
   color: var(--ink);
+}
+
+.changelog-entry ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: .25rem;
+  color: var(--ink-soft);
+  line-height: 1.55;
 }
 
 .terms-block p {

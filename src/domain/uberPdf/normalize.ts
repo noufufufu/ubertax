@@ -235,7 +235,16 @@ export function applyManualUberWeeklyEdit(
   statement: UberWeeklyStatement,
   patch: Partial<Pick<
     UberWeeklyStatement,
-    'openingBalance' | 'sales' | 'pastWeekEvents' | 'refundsAndExpenses' | 'cashReceived' | 'bankTransfer' | 'closingBalance' | 'bankTransferDate'
+    | 'openingBalance'
+    | 'sales'
+    | 'pastWeekEvents'
+    | 'refundsAndExpenses'
+    | 'cashReceived'
+    | 'bankTransfer'
+    | 'closingBalance'
+    | 'bankTransferDate'
+    | 'arrearsCollection'
+    | 'arrearsCollectionDate'
   >>,
 ): UberWeeklyStatement {
   const nextCash = patch.cashReceived ?? statement.cashReceived
@@ -285,19 +294,23 @@ export function normalizeUberStencilResult(
     const rawDate = asTrimmedString(raw.date)
     const event = asTrimmedString(raw.event)
     const payout = parseUberPdfNumber(raw.payout)
+    const refund = parseUberPdfNumber(raw.refund)
     const payin = parseUberPdfNumber(raw.payin)
     const total = parseUberPdfNumber(raw.total)
     const isBankTransfer = event.includes('銀行口座に振込') || event.includes('銀行口座に振り込まれました')
-    const isCash = !isBankTransfer && (event.includes('現金') || payin < 0)
+    const isArrearsCollection = event.includes('未払金の回収')
+    const isCash = !isBankTransfer && !isArrearsCollection && (event.includes('現金') || payin < 0)
     return {
       date: inferIsoDateFromMonthDay(rawDate, period, fallbackYear),
       rawDate,
       event,
       payout,
+      refund,
       payin,
       total,
       isBankTransfer,
       isCash,
+      isArrearsCollection,
     }
   })
 
@@ -314,6 +327,16 @@ export function normalizeUberStencilResult(
     ? parseUberPdfNumber(summary.支払い)
     : cashReceived + bankTransfer
   const closingBalance = parseUberPdfNumber(summary.最終残高)
+
+  const refundDetail = result.extracted?.['返金と経費 の明細']
+  const arrearsItems = items.filter(i => i.isArrearsCollection)
+  const arrearsFromItems = arrearsItems.reduce((acc, i) => acc + (i.refund ?? 0), 0)
+  const arrearsCollection = refundDetail?.未払金の回収 !== undefined
+    ? Math.max(0, parseUberPdfNumber(refundDetail.未払金の回収))
+    : (arrearsFromItems > 0
+        ? arrearsFromItems
+        : (arrearsItems.length > 0 && refundsAndExpenses > 0 ? refundsAndExpenses : 0))
+  const arrearsCollectionDate = arrearsItems.find(i => i.date)?.date || null
 
   const salesBreakdown = salesDetail
     ? {
@@ -353,6 +376,8 @@ export function normalizeUberStencilResult(
     closingBalance,
     salesBreakdown,
     bankTransferDate,
+    arrearsCollection,
+    arrearsCollectionDate,
     items,
     validations,
     allValidationsPassed: validations.every(v => v.ok),

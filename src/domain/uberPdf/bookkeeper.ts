@@ -8,7 +8,7 @@ import {
   type JournalIssue,
   type SettlementPeriod,
 } from '../ledger/index.ts'
-import type { UberWeeklyPeriodInfo, UberWeeklyStatement } from './types.ts'
+import type { UberWeeklyItem, UberWeeklyPeriodInfo, UberWeeklyStatement } from './types.ts'
 
 export type UberPdfYearBoundaryMode = 'split' | 'closing-date'
 
@@ -63,9 +63,42 @@ function resolveNextWeekPayoutDate(period: UberWeeklyPeriodInfo): string {
   return spanDays >= 7 ? period.endDate : addIsoDays(period.endDate, 1)
 }
 
+function resolveClosingSalesDate(
+  period: UberWeeklyPeriodInfo,
+  year: number,
+  boundaryMode: UberPdfYearBoundaryMode,
+): string {
+  if (period.crossesYearBoundary && boundaryMode === 'split' && period.startYear === year) {
+    return `${year}-12-31`
+  }
+  const spanDays = Math.round((parseIsoUtcMs(period.endDate) - parseIsoUtcMs(period.startDate)) / DAY_MS)
+  if (spanDays >= 7) {
+    const sunday = addIsoDays(period.endDate, -1)
+    if (yearOfDate(sunday) === year) return sunday
+  }
+  return period.endDate
+}
+
 function isImmediatelyFollowingWeek(currPeriod: UberWeeklyPeriodInfo, nextPeriod: UberWeeklyPeriodInfo): boolean {
   const gapDays = Math.round((parseIsoUtcMs(nextPeriod.startDate) - parseIsoUtcMs(currPeriod.endDate)) / DAY_MS)
   return gapDays >= 0 && gapDays <= 1
+}
+
+function isArrearsItem(item: UberWeeklyItem): boolean {
+  return Boolean(item.isArrearsCollection) || item.event.includes('未払金の回収')
+}
+
+export function resolveUberArrearsCollection(stmt: UberWeeklyStatement): number {
+  if (stmt.arrearsCollection !== undefined) {
+    return Math.max(0, stmt.arrearsCollection)
+  }
+  return stmt.refundsAndExpenses > 0 && stmt.items.some(isArrearsItem)
+    ? stmt.refundsAndExpenses
+    : 0
+}
+
+export function uberStatementSalesTotal(stmt: UberWeeklyStatement): number {
+  return stmt.sales + stmt.pastWeekEvents + (stmt.refundsAndExpenses - resolveUberArrearsCollection(stmt))
 }
 
 export interface UberPdfYearSlice {
@@ -74,6 +107,10 @@ export interface UberPdfYearSlice {
   bankTransfers: { date: string; amount: number }[]
   /** 当年分の銀行振込合計（正=入金、負=返還送金） */
   bankTransferTotal: number
+  /** 当年分の未払金の回収（デビット等による返還送金）一覧 */
+  arrearsCollections: { date: string; amount: number }[]
+  /** 当年分の未払金の回収合計 */
+  arrearsCollectionTotal: number
   /** 前年分取引を反映した当年開始時点の残高（年初またぎ週のみ計算） */
   openingBalanceAtYearStart: number
   /** 当年分として抽出された個別取引件数 */
@@ -109,10 +146,29 @@ export function sliceUberStatementForYear(
         .map(i => ({ date: i.date, amount: -i.payin }))
       const bankTransferTotal = bankTransfers.reduce((acc, b) => acc + b.amount, 0)
 
+      const allArrearsItems = itemsWithDate.filter(isArrearsItem)
+      const fallbackSingleArrears =
+        allArrearsItems.length === 1 && allArrearsItems[0].refund === undefined
+          ? resolveUberArrearsCollection(stmt)
+          : 0
+      const arrearsCollections = yearItems
+        .filter(isArrearsItem)
+        .map(i => ({
+          date: i.date,
+          amount: (i.refund ?? 0) > 0 ? i.refund! : fallbackSingleArrears,
+        }))
+        .filter(a => a.amount > 0)
+      const arrearsCollectionTotal = arrearsCollections.reduce((acc, a) => acc + a.amount, 0)
+
       let openingBalanceAtYearStart = stmt.openingBalance
       if (periodInfo.startYear === year - 1 && periodInfo.endYear === year) {
         const prevItems = itemsWithDate.filter(i => i.date.startsWith(prevYearPrefix))
-        const prevDelta = prevItems.reduce((acc, i) => acc + i.payout + i.payin, 0)
+        const prevDelta = prevItems.reduce((acc, i) => {
+          const itemRefund = (i.refund ?? 0) > 0
+            ? i.refund!
+            : (isArrearsItem(i) ? fallbackSingleArrears : 0)
+          return acc + i.payout + itemRefund + i.payin
+        }, 0)
         openingBalanceAtYearStart = stmt.openingBalance + prevDelta
       }
 
@@ -121,6 +177,8 @@ export function sliceUberStatementForYear(
         cashReceived,
         bankTransfers,
         bankTransferTotal,
+        arrearsCollections,
+        arrearsCollectionTotal,
         openingBalanceAtYearStart,
         matchedItemCount: yearItems.length,
         totalItemCount: stmt.items.length,
@@ -133,11 +191,29 @@ export function sliceUberStatementForYear(
   const bankTransfers = stmt.bankTransfer !== 0
     ? [{ date: stmt.bankTransferDate || periodInfo?.endDate || '', amount: stmt.bankTransfer }]
     : []
+  const arrearsTotal = resolveUberArrearsCollection(stmt)
+  const arrearsItems = stmt.items.filter(isArrearsItem)
+  const itemsWithRefund = arrearsItems.filter(i => (i.refund ?? 0) > 0)
+  const itemsRefundSum = itemsWithRefund.reduce((acc, i) => acc + (i.refund ?? 0), 0)
+  const arrearsCollections = arrearsTotal > 0
+    ? (itemsWithRefund.length > 0 && itemsRefundSum === arrearsTotal
+        ? itemsWithRefund.map(i => ({
+            date: i.date || stmt.arrearsCollectionDate || periodInfo?.endDate || '',
+            amount: i.refund!,
+          }))
+        : [{
+            date: stmt.arrearsCollectionDate || arrearsItems.find(i => i.date)?.date || periodInfo?.endDate || '',
+            amount: arrearsTotal,
+          }])
+    : []
+
   return {
-    sales: stmt.sales + stmt.pastWeekEvents + stmt.refundsAndExpenses,
+    sales: uberStatementSalesTotal(stmt),
     cashReceived: stmt.cashReceived,
     bankTransfers,
     bankTransferTotal: stmt.bankTransfer,
+    arrearsCollections,
+    arrearsCollectionTotal: arrearsTotal,
     openingBalanceAtYearStart: stmt.openingBalance,
     matchedItemCount: stmt.items.length,
     totalItemCount: stmt.items.length,
@@ -218,9 +294,7 @@ export function toUberPdfActivities(
       })
     }
 
-    const salesDate = periodInfo.crossesYearBoundary && boundaryMode === 'split' && periodInfo.startYear === year
-      ? `${year}-12-31`
-      : periodInfo.endDate
+    const salesDate = resolveClosingSalesDate(periodInfo, year, boundaryMode)
 
     const period: SettlementPeriod = {
       key: periodInfo.periodKey,
@@ -236,6 +310,7 @@ export function toUberPdfActivities(
       activities.push({
         id: `uber-pdf:${periodInfo.periodKey}:closing`,
         date: salesDate,
+        timestamp: Number.MAX_SAFE_INTEGER,
         period,
         label: `週明細 ${weekLabel}`,
         cashLabel: `週明細 ${weekLabel} 現金受取`,
@@ -270,6 +345,24 @@ export function toUberPdfActivities(
           bankDeposit: isDeposit ? absAmount : 0n,
           transferFee: 0n,
           bankReturn: isDeposit ? 0n : absAmount,
+        },
+      })
+    })
+
+    // 返金と経費のうち未払金の回収（デビット等による返還送金）
+    slice.arrearsCollections.forEach((ac, idx) => {
+      if (ac.amount <= 0) return
+      activities.push({
+        id: idx === 0 ? `uber-pdf:${periodInfo.periodKey}:return` : `uber-pdf:${periodInfo.periodKey}:return:${idx}`,
+        date: ac.date || periodInfo.endDate,
+        period,
+        label: `週明細 ${weekLabel}`,
+        amounts: {
+          sales: 0n,
+          cashReceived: 0n,
+          bankDeposit: 0n,
+          transferFee: 0n,
+          bankReturn: toBigIntYen(ac.amount),
         },
       })
     })

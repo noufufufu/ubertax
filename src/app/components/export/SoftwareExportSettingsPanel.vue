@@ -116,7 +116,10 @@ function removeAliasMapping(key: ExportAccountKey): void {
   <details class="settings-accordion">
     <summary class="settings-summary">
       <span class="settings-summary-title">書き出し設定（科目名・税区分・補助科目）</span>
-      <span class="settings-summary-value">{{ settingsSummary }}</span>
+      <span class="settings-summary-meta">
+        <span class="settings-summary-value">{{ settingsSummary }}</span>
+        <span v-if="isDirty" class="status-pill pending">未保存</span>
+      </span>
     </summary>
 
     <form class="settings-body" @submit.prevent="emit('save', true)" @input="emit('clearSavedMessage')">
@@ -304,13 +307,26 @@ function removeAliasMapping(key: ExportAccountKey): void {
   align-items: center;
   gap: .35rem .8rem;
   padding: .65rem .95rem;
+  border-radius: var(--radius-control);
   cursor: pointer;
   list-style: none;
+}
+.settings-summary:hover {
+  background: var(--surface-tint);
+}
+.settings-accordion[open] .settings-summary {
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
 }
 .settings-summary::-webkit-details-marker { display: none; }
 .settings-summary-title { font-weight: 700; color: var(--ink); }
 .settings-summary-title::before { content: '▸ '; color: var(--muted); }
 .settings-accordion[open] .settings-summary-title::before { content: '▾ '; }
+.settings-summary-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
 .settings-summary-value { font-size: var(--text-xs); color: var(--muted); }
 .settings-body {
   display: grid;
