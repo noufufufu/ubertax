@@ -100,7 +100,7 @@ describe('export formats and declarative validation', () => {
 
     // 2. freee: exact 33-column official template header match, [明細行], YYYY/MM/DD, taxAmount='0'
     const freee = runExport(freeeFormat, detail.entries, ctx)
-    const samplePath = resolve('docs', 'freee_仕訳インホ\u309Aート（UTF-8）.csv')
+    const samplePath = resolve('tests', 'fixtures', 'freee_import_template_utf8.csv')
     const sampleHeader = readFileSync(samplePath, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)[0]
     const exportedFreeeHeader = freee.csv.split('\r\n')[0]
     expect(exportedFreeeHeader).toBe(sampleHeader)

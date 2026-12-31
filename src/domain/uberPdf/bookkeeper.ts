@@ -21,8 +21,6 @@ export interface UberPdfJournalOptions {
   omitCashOffsetAsCashSale?: boolean
   /** 年またぎ週の扱い: 'split' (items から 12/31 境界で按分) | 'closing-date' (週終了日の年度に一括計上) */
   yearBoundaryMode?: UberPdfYearBoundaryMode
-  /** periodKey ごとの実着金日 (YYYY-MM-DD) 上書き */
-  paymentDateOverrides?: Readonly<Record<string, string>>
 }
 
 export interface UberPdfBankEvent {
@@ -68,8 +66,13 @@ function resolveClosingSalesDate(
   year: number,
   boundaryMode: UberPdfYearBoundaryMode,
 ): string {
-  if (period.crossesYearBoundary && boundaryMode === 'split' && period.startYear === year) {
-    return `${year}-12-31`
+  if (period.crossesYearBoundary) {
+    if (boundaryMode === 'closing-date') {
+      return period.endDate
+    }
+    if (boundaryMode === 'split' && period.startYear === year) {
+      return `${year}-12-31`
+    }
   }
   const spanDays = Math.round((parseIsoUtcMs(period.endDate) - parseIsoUtcMs(period.startDate)) / DAY_MS)
   if (spanDays >= 7) {
@@ -137,7 +140,10 @@ export function sliceUberStatementForYear(
       const prevYearPrefix = `${year - 1}-`
 
       const yearItems = itemsWithDate.filter(i => i.date.startsWith(yearPrefix))
-      const sales = yearItems.reduce((acc, i) => acc + i.payout, 0)
+      const sales = yearItems.reduce(
+        (acc, i) => acc + i.payout + (isArrearsItem(i) ? 0 : (i.refund ?? 0)),
+        0,
+      )
       const cashReceived = yearItems
         .filter(i => i.isCash)
         .reduce((acc, i) => acc + Math.abs(i.payin), 0)
@@ -164,7 +170,7 @@ export function sliceUberStatementForYear(
       if (periodInfo.startYear === year - 1 && periodInfo.endYear === year) {
         const prevItems = itemsWithDate.filter(i => i.date.startsWith(prevYearPrefix))
         const prevDelta = prevItems.reduce((acc, i) => {
-          const itemRefund = (i.refund ?? 0) > 0
+          const itemRefund = (i.refund ?? 0) !== 0
             ? i.refund!
             : (isArrearsItem(i) ? fallbackSingleArrears : 0)
           return acc + i.payout + itemRefund + i.payin
@@ -232,7 +238,6 @@ export function toUberPdfActivities(
   year: number,
   options: {
     yearBoundaryMode?: UberPdfYearBoundaryMode
-    paymentDateOverrides?: Readonly<Record<string, string>>
   } = {},
 ): { activities: Activity[]; issues: JournalIssue[] } {
   const boundaryMode = options.yearBoundaryMode ?? 'split'
@@ -303,6 +308,14 @@ export function toUberPdfActivities(
       label: weekLabel,
     }
 
+    if (slice.sales < 0) {
+      issues.push({
+        recordId: periodInfo.periodKey,
+        date: salesDate,
+        message: `${weekLabel} の売上合計がマイナス（${slice.sales}円）のため、自動仕訳では 0 円として処理しました。帳簿残高と差異が出る場合は追加仕訳シートで調整してください。`,
+      })
+    }
+
     const grossSales = toBigIntYen(Math.max(0, slice.sales))
     const cashReceived = toBigIntYen(Math.max(0, slice.cashReceived))
 
@@ -328,8 +341,7 @@ export function toUberPdfActivities(
     // 銀行振込（正=入金、負=返還送金）
     slice.bankTransfers.forEach((bt, idx) => {
       if (bt.amount === 0) return
-      const overrideDate = options.paymentDateOverrides?.[periodInfo.periodKey]
-      const transferDate = overrideDate || bt.date || periodInfo.endDate
+      const transferDate = bt.date || periodInfo.endDate
       const isDeposit = bt.amount > 0
       const absAmount = toBigIntYen(Math.abs(bt.amount))
 
@@ -377,7 +389,7 @@ export function toUberPdfActivities(
         const defaultPayoutDate = resolveNextWeekPayoutDate(periodInfo)
         const nextWeekEndDate = addIsoDays(defaultPayoutDate, 7)
         const nextPeriodKey = `${defaultPayoutDate}..${nextWeekEndDate}`
-        const transferDate = options.paymentDateOverrides?.[nextPeriodKey] || defaultPayoutDate
+        const transferDate = defaultPayoutDate
         if (yearOfDate(transferDate) === year) {
           const nextPeriod: SettlementPeriod = {
             key: nextPeriodKey,
@@ -443,7 +455,6 @@ export function buildUberPdfJournal(
     },
     () => toUberPdfActivities(statements, options.year, {
       yearBoundaryMode: options.yearBoundaryMode,
-      paymentDateOverrides: options.paymentDateOverrides,
     }),
     {
       offsetMode: options.omitCashOffsetAsCashSale ? 'immediate' : 'period',

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { AccountId, JournalEntry, LedgerAccountsMap } from '../../domain/ledger/index.ts'
+import { isBankJournalEntry } from '../../export/index.ts'
 import { formatMoney, shortDate } from '../../util/formatters.ts'
 import { periods, type CalendarMonth } from '../../util/periods.ts'
 import { useVirtualRows } from '../composables/useVirtualRows.ts'
@@ -24,13 +25,9 @@ const props = withDefaults(defineProps<{
 
 const BANK_EXCLUDED_TOOLTIP = '銀行取引を書き出さない設定のため会計ソフト向けCSVには含まれませんが、帳簿上は存在するため残高照合用に表示しています。'
 
-function isBankAccount(id: AccountId): boolean {
-  return id === 'bank' || id === 'bankIn' || id === 'bankOut'
-}
-
 function isBankExcluded(entry: JournalEntry): boolean {
   if (!props.excludeBankFromExport) return false
-  return entry.debit.some(l => isBankAccount(l.account)) || entry.credit.some(l => isBankAccount(l.account))
+  return isBankJournalEntry(entry, props.accounts)
 }
 
 type FlatLedgerRow =

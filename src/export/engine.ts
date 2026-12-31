@@ -1,5 +1,5 @@
 import type { CustomJournalEntry } from '../domain/customJournal/index.ts'
-import type { JournalEntry, LedgerAccountsMap } from '../domain/ledger/index.ts'
+import type { AccountId, JournalEntry, LedgerAccountsMap } from '../domain/ledger/index.ts'
 import { encodeCsvBytes } from './encoding.ts'
 import { isBankAccountId } from './formats/shared.ts'
 import type {
@@ -38,8 +38,19 @@ export const defaultFreewayAccountCodes: Readonly<Record<string, string>> = {
   shokuchi: '000',
 }
 
-export function isBankJournalEntry(entry: JournalEntry): boolean {
-  return entry.debit.some(l => isBankAccountId(l.account)) || entry.credit.some(l => isBankAccountId(l.account))
+const NON_BANK_OWNER_ACCOUNTS = new Set(['事業主貸', '事業主借'])
+
+function isBankLineAccount(account: AccountId, accounts?: LedgerAccountsMap): boolean {
+  if (!isBankAccountId(account)) return false
+  const name = accounts?.[account]?.name?.trim()
+  return !(name && NON_BANK_OWNER_ACCOUNTS.has(name))
+}
+
+export function isBankJournalEntry(entry: JournalEntry, accounts?: LedgerAccountsMap): boolean {
+  return (
+    entry.debit.some(l => isBankLineAccount(l.account, accounts))
+    || entry.credit.some(l => isBankLineAccount(l.account, accounts))
+  )
 }
 
 export function createExportContext(options: {
@@ -273,7 +284,7 @@ export function runExport(
   let excludedEntryCount = 0
 
   entries.forEach((entry, idx) => {
-    if (ctx.excludeBank && isBankJournalEntry(entry)) {
+    if (ctx.excludeBank && isBankJournalEntry(entry, ctx.accounts)) {
       excludedEntryCount += 1
       return
     }

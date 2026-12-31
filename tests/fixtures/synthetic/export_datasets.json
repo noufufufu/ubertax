@@ -1,0 +1,94 @@
+{
+  "year": 2025,
+  "multiService": {
+    "uberWeeks": [
+      {
+        "startDate": "2025-04-07",
+        "endDate": "2025-04-14",
+        "events": [
+          { "kind": "delivery", "date": "2025-04-10", "sales": 20000, "cash": 4000 }
+        ]
+      },
+      {
+        "startDate": "2025-04-14",
+        "endDate": "2025-04-21",
+        "events": [
+          { "kind": "bankTransfer", "date": "2025-04-15", "amount": 16000 },
+          { "kind": "delivery", "date": "2025-04-17", "sales": 10000 }
+        ]
+      }
+    ],
+    "dmcStatements": [
+      {
+        "periodKey": "202504early",
+        "statementDate": "2025-04-22",
+        "regularReward": 15000,
+        "cashOffset": -3000,
+        "transferFee": -220
+      }
+    ],
+    "rocketNowStatements": [
+      {
+        "id": "2025-04-09..2025-04-15",
+        "startDate": "2025-04-09",
+        "endDate": "2025-04-15",
+        "detail": "配達",
+        "payoutDate": "2025-04-18",
+        "amount": 12000
+      }
+    ]
+  },
+  "customEntries": [
+    {
+      "id": "ce-gas-10",
+      "sheetId": "default",
+      "date": "2025-04-11",
+      "debitAccount": "車両費",
+      "debitSubAccount": "ガソリン",
+      "creditAccount": "事業主借",
+      "creditSubAccount": "",
+      "amount": 3300,
+      "description": "ENEOS 給油",
+      "debitTax": "taxable_purchase_10",
+      "creditTax": "exempt"
+    },
+    {
+      "id": "ce-supply-8",
+      "sheetId": "default",
+      "date": "2025-04-16",
+      "debitAccount": "消耗品費",
+      "debitSubAccount": "",
+      "creditAccount": "事業主借",
+      "creditSubAccount": "",
+      "amount": 1080,
+      "description": "保冷バッグ補充品",
+      "debitTax": "taxable_purchase_8",
+      "creditTax": "exempt"
+    },
+    {
+      "id": "ce-tax-exempt",
+      "sheetId": "default",
+      "date": "2025-04-20",
+      "debitAccount": "租税公課",
+      "debitSubAccount": "",
+      "creditAccount": "事業主借",
+      "creditSubAccount": "",
+      "amount": 2000,
+      "description": "住民票等手数料",
+      "debitTax": "exempt",
+      "creditTax": "exempt"
+    }
+  ],
+  "charEdgeCases": {
+    "safeTexts": [
+      "テスト〜波ダッシュ",
+      "テスト～全角チルダ",
+      "テスト−全角マイナス",
+      "カンマ,入り摘要",
+      "引用符\"入り摘要",
+      "改行\n入り摘要"
+    ],
+    "nonShiftJisText": "絵文字🚗テスト"
+  },
+  "largeVolumeCount": 600
+}

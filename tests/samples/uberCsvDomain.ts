@@ -181,9 +181,10 @@ export function buildUberCsvBookkeeping(
     }
 
     if (tx.bankDeposit > 0 || tx.bankReturn > 0) {
+      const eventDate = options.bankDateOverrides?.[`uber-csv:${tx.id}`] ?? tx.date
       activities.push({
         id: `uber-csv:${tx.id}`,
-        date: tx.date,
+        date: eventDate,
         timestamp: tx.timestampMs,
         period,
         label,
@@ -233,7 +234,6 @@ export function buildUberCsvBookkeeping(
         cashSale: Boolean(options.omitCashOffsetAsCashSale),
         useIntermediateAccount: Boolean(options.useIntermediateAccount),
       },
-      bankDateOverrides: options.bankDateOverrides,
     },
   )
 

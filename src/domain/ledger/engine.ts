@@ -19,8 +19,6 @@ export interface GenericBookkeepingOptions {
   readonly cutoff?: number
   /** 前期繰越売掛金が未決済の開始期間キー（ロック対象外にする場合） */
   readonly unsettledOpeningPeriodKey?: string
-  /** 銀行入金日の上書きマップ (activity.id -> YYYY-MM-DD) */
-  readonly bankDateOverrides?: Readonly<Record<string, string>>
 }
 
 export interface GenericBankEvent {
@@ -32,19 +30,15 @@ export interface GenericBankEvent {
   readonly transferFee: number
 }
 
-function toJournalContext(activity: Activity, overrideDate?: string): JournalContext {
-  const date = overrideDate ?? activity.date
+function toJournalContext(activity: Activity): JournalContext {
+  const date = activity.date
   return {
     id: activity.id,
     date,
-    businessDate: overrideDate ?? activity.businessDate ?? date,
+    businessDate: activity.businessDate ?? date,
     timestamp: activity.timestamp,
     selectionDate: activity.selectionDate ?? date,
   }
-}
-
-function resolveBankDate(activity: Activity, overrides?: Readonly<Record<string, string>>): string {
-  return overrides?.[activity.id]?.trim() || activity.date
 }
 
 function bookBankDepositAndFee(
@@ -57,10 +51,10 @@ function bookBankDepositAndFee(
   const { bankDeposit, transferFee } = activity.amounts
   if (bankDeposit <= 0n && transferFee <= 0n) return
 
-  const settlementDate = resolveBankDate(activity, options.bankDateOverrides)
+  const settlementDate = activity.date
   if (yearOfDate(settlementDate) !== journal.year) return
 
-  const ctx = toJournalContext(activity, settlementDate)
+  const ctx = toJournalContext(activity)
 
   if (bankDeposit > 0n) {
     const debitAccount = options.omissions.useIntermediateAccount ? 'bankTransit' : journal.bankIn
@@ -101,14 +95,26 @@ function bookBankDepositAndFee(
   }
 
   if (transferFee > 0n) {
-    journal.transfer(
+    const receivableAvail = journal.balances.get('receivable')
+    const receivablePart = minBigInt(transferFee, receivableAvail > 0n ? receivableAvail : 0n)
+    const unmatched = transferFee - receivablePart
+
+    const creditLines = positivePostings([
+      posting('receivable', receivablePart),
+      posting('settlementReceipts', unmatched),
+    ])
+
+    const feeEntry = journal.post(
       ctx,
       activity.feeLabel ?? `${activity.label} 振込手数料`,
-      'transferFee',
-      'receivable',
-      transferFee,
+      [posting('transferFee', transferFee)],
+      creditLines,
     )
-    payout.receivable = payout.receivable > transferFee ? payout.receivable - transferFee : 0n
+    if (unmatched > 0n) {
+      feeEntry.needsReview = true
+    }
+
+    payout.receivable = payout.receivable > receivablePart ? payout.receivable - receivablePart : 0n
   }
 }
 
@@ -188,9 +194,9 @@ export function postActivityPeriods(
 
       // 返還送金
       if (bankReturn > 0n) {
-        const returnDate = resolveBankDate(activity, options.bankDateOverrides)
+        const returnDate = activity.date
         if (yearOfDate(returnDate) === journal.year) {
-          const returnCtx = toJournalContext(activity, returnDate)
+          const returnCtx = toJournalContext(activity)
           const creditAccount = options.omissions.useIntermediateAccount ? 'bankReturnTransit' : journal.bankOut
           const depositsAvail = journal.balances.get('depositsHeld')
           const toDeposits = minBigInt(bankReturn, depositsAvail > 0n ? depositsAvail : 0n)

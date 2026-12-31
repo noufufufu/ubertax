@@ -125,7 +125,7 @@ export class Journal {
     }
   }
 
-  /** 日付修正等で前後した仕訳を日付順に並べ替え、各行の残高スナップショットを再計算する */
+  /** 期間バケット横断で前後した仕訳を日付順に並べ替え、各行の残高スナップショットを再計算する */
   reorderByDate(): void {
     const sorted = [...this.entries].sort((left, right) => left.date.localeCompare(right.date) || left.seq - right.seq)
     const replayed = new AccountBalances(this.chart, this.openingBalances)

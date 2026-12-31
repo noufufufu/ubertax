@@ -17,6 +17,7 @@
     "test:run": "vitest run",
     "sample:fixtures": "node scripts/build-sample-fixtures.mjs",
     "test:samples": "node scripts/run-sample-tests.mjs",
+    "test:specs": "node scripts/run-spec-tests.mjs",
     "verify:dmc-pdf": "node scripts/verify-dmc-pdf-loader.mjs",
     "verify:uber-pdf": "node scripts/verify-uber-pdf-loader.mjs",
     "reports:fetch": "node scripts/fetch-kv-reports.mjs",

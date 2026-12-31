@@ -1,0 +1,335 @@
+{
+  "uber": [
+    {
+      "id": "year-boundary-split-non-arrears-refund",
+      "initialOpeningBalance": 1000,
+      "weeks": [
+        {
+          "startDate": "2024-12-30",
+          "endDate": "2025-01-06",
+          "crossesYearBoundary": true,
+          "events": [
+            { "kind": "delivery", "date": "2024-12-31", "sales": 4000 },
+            { "kind": "refund", "date": "2024-12-31", "amount": 500, "memo": "立替金返金" },
+            { "kind": "refund", "date": "2024-12-31", "amount": -200, "memo": "返金調整" },
+            { "kind": "arrears", "date": "2024-12-31", "amount": 1200 },
+            { "kind": "delivery", "date": "2025-01-03", "sales": 6000, "cash": 3000 },
+            { "kind": "refund", "date": "2025-01-03", "amount": 800, "memo": "立替金返金" },
+            { "kind": "refund", "date": "2025-01-04", "amount": -300, "memo": "返金調整" },
+            { "kind": "arrears", "date": "2025-01-04", "amount": 1500 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "year-boundary-closing-date",
+      "initialOpeningBalance": 0,
+      "weeks": [
+        {
+          "startDate": "2025-12-29",
+          "endDate": "2026-01-05",
+          "crossesYearBoundary": true,
+          "events": [
+            { "kind": "delivery", "date": "2025-12-31", "sales": 3000 },
+            { "kind": "delivery", "date": "2026-01-02", "sales": 4000, "cash": 10000 },
+            { "kind": "bankTransfer", "date": "2026-01-06", "amount": -3000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "negative-sales-regular",
+      "initialOpeningBalance": 2000,
+      "weeks": [
+        {
+          "startDate": "2025-05-05",
+          "endDate": "2025-05-12",
+          "pastWeekEvents": -1779,
+          "events": [
+            { "kind": "delivery", "date": "2025-05-08", "sales": 500 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "negative-sales-split",
+      "initialOpeningBalance": 0,
+      "weeks": [
+        {
+          "startDate": "2025-12-29",
+          "endDate": "2026-01-05",
+          "crossesYearBoundary": true,
+          "events": [
+            { "kind": "delivery", "date": "2025-12-30", "sales": 3000 },
+            { "kind": "delivery", "date": "2026-01-02", "sales": 300 },
+            { "kind": "refund", "date": "2026-01-03", "amount": -1500, "memo": "過年度売上調整" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sunday-closing-month-boundary",
+      "initialOpeningBalance": 0,
+      "weeks": [
+        {
+          "startDate": "2025-08-25",
+          "endDate": "2025-09-01",
+          "events": [
+            { "kind": "delivery", "date": "2025-08-30", "sales": 37971 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-payout-missing-week-gap",
+      "initialOpeningBalance": 0,
+      "weeks": [
+        {
+          "startDate": "2025-04-07",
+          "endDate": "2025-04-14",
+          "events": [
+            { "kind": "delivery", "date": "2025-04-10", "sales": 15000 }
+          ]
+        },
+        {
+          "startDate": "2025-04-21",
+          "endDate": "2025-04-28",
+          "openingBalanceOverride": 5000,
+          "events": [
+            { "kind": "bankTransfer", "date": "2025-04-22", "amount": 5000 },
+            { "kind": "delivery", "date": "2025-04-24", "sales": 8000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "negative-opening-balance-auto-estimate",
+      "initialOpeningBalance": -2500,
+      "weeks": [
+        {
+          "startDate": "2025-01-06",
+          "endDate": "2025-01-13",
+          "events": [
+            { "kind": "delivery", "date": "2025-01-09", "sales": 10000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "split-missing-items",
+      "initialOpeningBalance": 0,
+      "weeks": [
+        {
+          "startDate": "2025-12-29",
+          "endDate": "2026-01-05",
+          "crossesYearBoundary": true,
+          "omitItems": true,
+          "events": [
+            { "kind": "delivery", "date": "2026-01-02", "sales": 5000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "duplicate-period",
+      "initialOpeningBalance": 0,
+      "weeks": [
+        {
+          "startDate": "2025-06-02",
+          "endDate": "2025-06-09",
+          "events": [{ "kind": "delivery", "date": "2025-06-04", "sales": 10000 }]
+        },
+        {
+          "startDate": "2025-06-02",
+          "endDate": "2025-06-09",
+          "openingBalanceOverride": 0,
+          "events": [{ "kind": "delivery", "date": "2025-06-05", "sales": 10000 }]
+        }
+      ]
+    },
+    {
+      "id": "validation-failed",
+      "initialOpeningBalance": 0,
+      "weeks": [
+        {
+          "startDate": "2025-06-09",
+          "endDate": "2025-06-16",
+          "forceValidationFail": true,
+          "events": [{ "kind": "delivery", "date": "2025-06-11", "sales": 12000 }]
+        }
+      ]
+    },
+    {
+      "id": "missing-period",
+      "initialOpeningBalance": 0,
+      "weeks": [
+        {
+          "startDate": "2025-06-16",
+          "endDate": "2025-06-23",
+          "omitPeriod": true,
+          "events": [{ "kind": "delivery", "date": "2025-06-18", "sales": 9000 }]
+        }
+      ]
+    },
+    {
+      "id": "leap-year-2024-monday-jan1",
+      "initialOpeningBalance": 0,
+      "weeks": [
+        {
+          "startDate": "2024-01-01",
+          "endDate": "2024-01-08",
+          "crossesYearBoundary": false,
+          "events": [{ "kind": "delivery", "date": "2024-01-04", "sales": 11000 }]
+        },
+        {
+          "startDate": "2024-02-26",
+          "endDate": "2024-03-04",
+          "crossesYearBoundary": false,
+          "events": [
+            { "kind": "bankTransfer", "date": "2024-02-27", "amount": 11000 },
+            { "kind": "delivery", "date": "2024-02-29", "sales": 9000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "two-year-split-continuity",
+      "initialOpeningBalance": 5000,
+      "weeks": [
+        {
+          "startDate": "2024-12-23",
+          "endDate": "2024-12-30",
+          "events": [
+            { "kind": "bankTransfer", "date": "2024-12-24", "amount": 5000 },
+            { "kind": "delivery", "date": "2024-12-27", "sales": 12000, "cash": 2000 }
+          ]
+        },
+        {
+          "startDate": "2024-12-30",
+          "endDate": "2025-01-06",
+          "crossesYearBoundary": true,
+          "events": [
+            { "kind": "bankTransfer", "date": "2024-12-30", "amount": 10000 },
+            { "kind": "delivery", "date": "2024-12-31", "sales": 4000 },
+            { "kind": "refund", "date": "2024-12-31", "amount": 500, "memo": "立替金返金" },
+            { "kind": "refund", "date": "2024-12-31", "amount": -200, "memo": "返金調整" },
+            { "kind": "arrears", "date": "2024-12-31", "amount": 1200 },
+            { "kind": "delivery", "date": "2025-01-03", "sales": 6000, "cash": 3000 },
+            { "kind": "refund", "date": "2025-01-03", "amount": 800, "memo": "立替金返金" },
+            { "kind": "refund", "date": "2025-01-04", "amount": -300, "memo": "返金調整" },
+            { "kind": "arrears", "date": "2025-01-04", "amount": 1500 }
+          ]
+        },
+        {
+          "startDate": "2025-01-06",
+          "endDate": "2025-01-13",
+          "events": [
+            { "kind": "bankTransfer", "date": "2025-01-06", "amount": 10500 },
+            { "kind": "delivery", "date": "2025-01-10", "sales": 15000, "cash": 5000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closing-date-dec31-sunday-2023-2024",
+      "initialOpeningBalance": 0,
+      "weeks": [
+        {
+          "startDate": "2023-12-25",
+          "endDate": "2024-01-01",
+          "crossesYearBoundary": true,
+          "events": [
+            { "kind": "delivery", "date": "2023-12-29", "sales": 18000, "cash": 3000 },
+            { "kind": "delivery", "date": "2023-12-31", "sales": 5000 }
+          ]
+        }
+      ]
+    }
+  ],
+  "dmc": [
+    {
+      "id": "reward-aggregation-and-payment-date-estimate",
+      "statements": [
+        { "periodKey": "202504early", "regularReward": 18000, "itemCompensation": 1000, "campaignReward": 1000, "cashOffset": -6000, "transferFee": -220 },
+        { "periodKey": "202512late", "regularReward": 10000, "cashOffset": -4000, "transferFee": -220 }
+      ]
+    },
+    {
+      "id": "zero-payout-exact-cash-offset",
+      "statements": [
+        { "periodKey": "202504late", "regularReward": 5000, "cashOffset": -5000, "transferFee": 0 }
+      ]
+    },
+    {
+      "id": "special-adjustments",
+      "statements": [
+        { "periodKey": "202506early", "regularReward": 10000, "cashOffset": 0, "transferFee": -220, "rewardOffsetAdjustment": -1000, "seizureAdjustment": -500 }
+      ]
+    },
+    {
+      "id": "duplicate-period",
+      "statements": [
+        { "periodKey": "202507early", "regularReward": 10000, "cashOffset": 0, "transferFee": -220 },
+        { "periodKey": "202507early", "regularReward": 12000, "cashOffset": 0, "transferFee": -220 }
+      ]
+    },
+    {
+      "id": "missing-period",
+      "statements": [
+        { "periodKey": "202508early", "omitPeriod": true, "regularReward": 8000, "cashOffset": 0, "transferFee": -220 }
+      ]
+    },
+    {
+      "id": "leap-year-2024-feb-late",
+      "statements": [
+        { "periodKey": "202402late", "regularReward": 15000, "cashOffset": -3000, "transferFee": -220 }
+      ]
+    },
+    {
+      "id": "two-year-carryover-continuity",
+      "statements": [
+        { "periodKey": "202412late", "statementDate": "2025-01-07", "regularReward": 10000, "cashOffset": -4000, "transferFee": -220 },
+        { "periodKey": "202504early", "regularReward": 16000, "cashOffset": -3500, "transferFee": -220 }
+      ]
+    },
+    {
+      "id": "pure-receivable-mismatch",
+      "statements": [
+        { "periodKey": "202509early", "regularReward": 10000, "cashOffset": 0, "transferFee": -220, "totalPayoutOverride": 9000 }
+      ]
+    },
+    {
+      "id": "statement-date-explicit-and-invalid-fallback",
+      "statements": [
+        { "periodKey": "202504early", "statementDate": "2025年4月25日", "regularReward": 10000, "cashOffset": 0, "transferFee": -220 },
+        { "periodKey": "202504late", "statementDate": "2025-04-10", "regularReward": 8000, "cashOffset": 0, "transferFee": -220 }
+      ]
+    }
+  ],
+  "rocketnow": [
+    {
+      "id": "multi-rows-same-period-and-year-boundary",
+      "statements": [
+        { "id": "2024-12-25..2024-12-31", "startDate": "2024-12-25", "endDate": "2024-12-31", "detail": "配達", "payoutDate": "2025-01-03", "amount": 15000 },
+        { "id": "2025-02-05..2025-02-11#1", "startDate": "2025-02-05", "endDate": "2025-02-11", "detail": "配達", "payoutDate": "2025-02-14", "amount": 18000 },
+        { "id": "2025-02-05..2025-02-11#2", "startDate": "2025-02-05", "endDate": "2025-02-11", "detail": "インセンティブ", "payoutDate": "2025-02-14", "amount": 3000 },
+        { "id": "2025-11-12..2025-11-18", "startDate": "2025-11-12", "endDate": "2025-11-18", "detail": "配達", "payoutDate": "", "amount": 9000 },
+        { "id": "2025-12-24..2025-12-30", "startDate": "2025-12-24", "endDate": "2025-12-30", "detail": "配達", "payoutDate": "2026-01-02", "amount": 14000 }
+      ]
+    },
+    {
+      "id": "invalid-dates",
+      "statements": [
+        { "id": "bad-format", "startDate": "2025-13-01", "endDate": "2025-13-07", "detail": "配達", "payoutDate": "", "amount": 5000 },
+        { "id": "reversed-range", "startDate": "2025-05-10", "endDate": "2025-05-05", "detail": "配達", "payoutDate": "", "amount": 5000 }
+      ]
+    },
+    {
+      "id": "two-year-continuity",
+      "statements": [
+        { "id": "2024-12-25..2024-12-31", "startDate": "2024-12-25", "endDate": "2024-12-31", "detail": "配達", "payoutDate": "2025-01-03", "amount": 15000 },
+        { "id": "2025-04-02..2025-04-08", "startDate": "2025-04-02", "endDate": "2025-04-08", "detail": "配達", "payoutDate": "2025-04-11", "amount": 12000 }
+      ]
+    }
+  ]
+}

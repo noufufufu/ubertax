@@ -1,0 +1,375 @@
+{
+  "timelines": [
+    {
+      "id": "ledger-2025-weekly-10p",
+      "year": 2025,
+      "openingBalances": { "receivable": 10000 },
+      "periods": [
+        {
+          "period": { "key": "P1", "start": "2025-01-06", "end": "2025-01-12", "label": "P1 1/6〜1/12" },
+          "events": [
+            { "id": "p1-bank", "date": "2025-01-07", "label": "P1 前期売掛金入金", "bankDeposit": 9780, "transferFee": 220 },
+            { "id": "p1-sales", "date": "2025-01-11", "label": "P1 売上", "sales": 20000, "cashReceived": 5000 }
+          ]
+        },
+        {
+          "period": { "key": "P2", "start": "2025-01-13", "end": "2025-01-19", "label": "P2 1/13〜1/19" },
+          "events": [
+            { "id": "p2-bank", "date": "2025-01-14", "label": "P2 入金のみ", "bankDeposit": 15000 }
+          ]
+        },
+        {
+          "period": { "key": "P3", "start": "2025-01-20", "end": "2025-01-26", "label": "P3 1/20〜1/26" },
+          "events": [
+            { "id": "p3-sales", "date": "2025-01-23", "label": "P3 売上現金同額", "sales": 8000, "cashReceived": 8000 }
+          ]
+        },
+        {
+          "period": { "key": "P4", "start": "2025-01-27", "end": "2025-02-02", "label": "P4 1/27〜2/2" },
+          "events": [
+            { "id": "p4-sales", "date": "2025-01-30", "label": "P4 現金超過", "sales": 10000, "cashReceived": 18000 }
+          ]
+        },
+        {
+          "period": { "key": "P5", "start": "2025-02-03", "end": "2025-02-09", "label": "P5 2/3〜2/9" },
+          "events": [
+            { "id": "p5-return", "date": "2025-02-04", "label": "P5 返還送金", "bankReturn": 3000 },
+            { "id": "p5-sales", "date": "2025-02-07", "label": "P5 売上相殺", "sales": 5000 }
+          ]
+        },
+        {
+          "period": { "key": "P6", "start": "2025-02-10", "end": "2025-02-16", "label": "P6 2/10〜2/16" },
+          "events": [
+            { "id": "p6-sales", "date": "2025-02-13", "label": "P6 現金超過", "sales": 8000, "cashReceived": 10000 }
+          ]
+        },
+        {
+          "period": { "key": "P7", "start": "2025-02-17", "end": "2025-02-23", "label": "P7 2/17〜2/23" },
+          "events": [
+            { "id": "p7-return", "date": "2025-02-18", "label": "P7 過剰返還送金", "bankReturn": 5000 }
+          ]
+        },
+        {
+          "period": { "key": "P8", "start": "2025-02-24", "end": "2025-03-02", "label": "P8 2/24〜3/2" },
+          "events": [
+            { "id": "p8-bank", "date": "2025-02-25", "label": "P8 仮払金回収", "bankDeposit": 3000 },
+            { "id": "p8-sales", "date": "2025-02-28", "label": "P8 売上", "sales": 15000, "cashReceived": 3000 }
+          ]
+        },
+        {
+          "period": { "key": "P9", "start": "2025-03-03", "end": "2025-03-09", "label": "P9 3/3〜3/9" },
+          "events": [
+            { "id": "p9-bank-1", "date": "2025-03-04", "label": "P9 分割入金1", "bankDeposit": 7000 },
+            { "id": "p9-bank-2", "date": "2025-03-05", "label": "P9 分割入金2", "bankDeposit": 5000 },
+            { "id": "p9-sales", "date": "2025-03-07", "label": "P9 売上", "sales": 10000 }
+          ]
+        },
+        {
+          "period": { "key": "P10", "start": "2025-12-22", "end": "2025-12-31", "label": "P10 12/22〜12/31" },
+          "events": [
+            { "id": "p10-bank", "date": "2025-12-23", "label": "P10 入金", "bankDeposit": 10000 },
+            { "id": "p10-sales", "date": "2025-12-28", "label": "P10 年末売上", "sales": 14000, "cashReceived": 4000 },
+            { "id": "p10-next-year-bank", "date": "2026-01-06", "label": "P10 翌年入金", "bankDeposit": 10000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ledger-2025-half-month",
+      "year": 2025,
+      "openingBalances": { "receivable": 6000 },
+      "periods": [
+        {
+          "period": { "key": "202412late", "start": "2024-12-16", "end": "2024-12-31", "label": "12月後半" },
+          "events": [
+            { "id": "hm-0-bank", "date": "2025-01-07", "label": "12月後半 入金", "bankDeposit": 5780, "transferFee": 220 }
+          ]
+        },
+        {
+          "period": { "key": "202501early", "start": "2025-01-01", "end": "2025-01-15", "label": "1月前半" },
+          "events": [
+            { "id": "hm-1-close", "date": "2025-01-15", "label": "1月前半", "sales": 18000, "cashReceived": 5000 },
+            { "id": "hm-1-bank", "date": "2025-01-22", "label": "1月前半 入金", "bankDeposit": 12780, "transferFee": 220 }
+          ]
+        },
+        {
+          "period": { "key": "202504early", "start": "2025-04-01", "end": "2025-04-15", "label": "4月前半" },
+          "events": [
+            { "id": "hm-2-close", "date": "2025-04-15", "label": "4月前半", "sales": 22000, "cashReceived": 7000 },
+            { "id": "hm-2-bank", "date": "2025-04-22", "label": "4月前半 入金", "bankDeposit": 14780, "transferFee": 220 }
+          ]
+        },
+        {
+          "period": { "key": "202512late", "start": "2025-12-16", "end": "2025-12-31", "label": "12月後半" },
+          "events": [
+            { "id": "hm-3-close", "date": "2025-12-31", "label": "12月後半", "sales": 10000, "cashReceived": 4000 },
+            { "id": "hm-3-next", "date": "2026-01-07", "label": "12月後半 入金", "bankDeposit": 5780, "transferFee": 220 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ledger-2024-2025-two-year",
+      "year": 2024,
+      "openingBalances": { "receivable": 5000 },
+      "periods": [
+        {
+          "period": { "key": "TY-2024-12A", "start": "2024-12-09", "end": "2024-12-15", "label": "2024-12A" },
+          "events": [
+            { "id": "ty-1-bank", "date": "2024-12-10", "label": "期首回収", "bankDeposit": 5000 },
+            { "id": "ty-1-sales", "date": "2024-12-15", "label": "12月売上", "sales": 15000, "cashReceived": 3000 }
+          ]
+        },
+        {
+          "period": { "key": "TY-2024-12B", "start": "2024-12-16", "end": "2024-12-31", "label": "2024-12B" },
+          "events": [
+            { "id": "ty-2-bank", "date": "2024-12-17", "label": "12月入金", "bankDeposit": 12000 },
+            { "id": "ty-2-sales", "date": "2024-12-31", "label": "年末現金超過", "sales": 8000, "cashReceived": 11000 },
+            { "id": "ty-2-ret", "date": "2025-01-04", "label": "翌年返還送金", "bankReturn": 5000 }
+          ]
+        },
+        {
+          "period": { "key": "TY-2025-01A", "start": "2025-01-06", "end": "2025-01-12", "label": "2025-01A" },
+          "events": [
+            { "id": "ty-3-bank", "date": "2025-01-07", "label": "仮払金回収", "bankDeposit": 2000 },
+            { "id": "ty-3-sales", "date": "2025-01-12", "label": "1月売上", "sales": 14000, "cashReceived": 4000 },
+            { "id": "ty-3-bank2", "date": "2025-01-14", "label": "1月入金", "bankDeposit": 10000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "two-year-negative-net-carryover",
+      "year": 2024,
+      "openingBalances": {},
+      "periods": [
+        {
+          "period": { "key": "TN-2024-12", "start": "2024-12-23", "end": "2024-12-31", "label": "TN-2024-12" },
+          "events": [
+            { "id": "tn-1-sales", "date": "2024-12-31", "label": "年末現金超過", "sales": 6000, "cashReceived": 10000 }
+          ]
+        },
+        {
+          "period": { "key": "TN-2025-01", "start": "2025-01-06", "end": "2025-01-12", "label": "TN-2025-01" },
+          "events": [
+            { "id": "tn-2-sales", "date": "2025-01-12", "label": "1月売上相殺", "sales": 10000, "cashReceived": 2000 },
+            { "id": "tn-2-bank", "date": "2025-01-14", "label": "1月入金", "bankDeposit": 4000 }
+          ]
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "payout-lock-prevents-cross-period-offset",
+      "year": 2025,
+      "openingBalances": {},
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": true,
+      "periods": [
+        {
+          "period": { "key": "L1", "start": "2025-05-05", "end": "2025-05-11", "label": "L1" },
+          "events": [{ "id": "l1-sales", "date": "2025-05-11", "label": "L1 売上", "sales": 20000 }]
+        },
+        {
+          "period": { "key": "L2", "start": "2025-05-12", "end": "2025-05-18", "label": "L2" },
+          "events": [{ "id": "l2-sales", "date": "2025-05-18", "label": "L2 売上現金超過", "sales": 5000, "cashReceived": 8000 }]
+        },
+        {
+          "period": { "key": "L3", "start": "2025-05-19", "end": "2025-05-25", "label": "L3" },
+          "events": [{ "id": "l3-bank", "date": "2025-05-20", "label": "L3 L1分入金", "bankDeposit": 20000 }]
+        }
+      ]
+    },
+    {
+      "id": "transfer-fee-missing-opening-zero",
+      "year": 2025,
+      "openingBalances": {},
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": false,
+      "periods": [
+        {
+          "period": { "key": "TF0", "start": "2024-12-16", "end": "2024-12-31", "label": "前年12月後半" },
+          "events": [{ "id": "tf0-pay", "date": "2025-01-07", "label": "前年12月後半入金", "bankDeposit": 5780, "transferFee": 220 }]
+        }
+      ]
+    },
+    {
+      "id": "transfer-fee-partial-opening",
+      "year": 2025,
+      "openingBalances": { "receivable": 5880 },
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": false,
+      "periods": [
+        {
+          "period": { "key": "TFP", "start": "2024-12-16", "end": "2024-12-31", "label": "前年12月後半" },
+          "events": [{ "id": "tfp-pay", "date": "2025-01-07", "label": "前年12月後半入金", "bankDeposit": 5780, "transferFee": 220 }]
+        }
+      ]
+    },
+    {
+      "id": "overpayment-with-advance-and-receivable",
+      "year": 2025,
+      "openingBalances": { "receivable": 3000, "advance": 2000 },
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": false,
+      "periods": [
+        {
+          "period": { "key": "OP1", "start": "2025-01-06", "end": "2025-01-12", "label": "OP1" },
+          "events": [{ "id": "op1-bank", "date": "2025-01-07", "label": "過入金テスト", "bankDeposit": 7000 }]
+        }
+      ]
+    },
+    {
+      "id": "cutoff-defers-period-offset",
+      "year": 2025,
+      "openingBalances": {},
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": false,
+      "cutoff": 1000,
+      "periods": [
+        {
+          "period": { "key": "CU1", "start": "2025-04-07", "end": "2025-04-13", "close": 2000, "label": "CU1" },
+          "events": [{ "id": "cu1-sales", "date": "2025-04-13", "label": "未確定週", "sales": 10000, "cashReceived": 4000 }]
+        }
+      ]
+    },
+    {
+      "id": "unsettled-opening-period-unlock",
+      "year": 2025,
+      "openingBalances": { "receivable": 10000 },
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": false,
+      "unsettledOpeningPeriodKey": "UO1",
+      "periods": [
+        {
+          "period": { "key": "UO1", "start": "2025-01-01", "end": "2025-01-05", "label": "UO1" },
+          "events": [{ "id": "uo1-cash", "date": "2025-01-04", "label": "期首売掛相殺", "cashReceived": 4000 }]
+        }
+      ]
+    },
+    {
+      "id": "out-of-year-events-ignored",
+      "year": 2025,
+      "openingBalances": {},
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": false,
+      "periods": [
+        {
+          "period": { "key": "OY1", "start": "2024-12-23", "end": "2024-12-29", "label": "前年" },
+          "events": [{ "id": "oy1-sales", "date": "2024-12-28", "label": "前年売上", "sales": 5000, "cashReceived": 1000 }]
+        },
+        {
+          "period": { "key": "OY2", "start": "2026-01-05", "end": "2026-01-11", "label": "翌年" },
+          "events": [{ "id": "oy2-bank", "date": "2026-01-06", "label": "翌年入金", "bankDeposit": 4000 }]
+        }
+      ]
+    },
+    {
+      "id": "advance-offset-by-cash",
+      "year": 2025,
+      "openingBalances": {},
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": false,
+      "periods": [
+        {
+          "period": { "key": "AC1", "start": "2025-04-07", "end": "2025-04-13", "label": "AC1" },
+          "events": [
+            { "id": "ac1-ret", "date": "2025-04-08", "label": "過剰返還送金", "bankReturn": 5000 },
+            { "id": "ac1-sales", "date": "2025-04-12", "label": "現金超過売上", "sales": 7000, "cashReceived": 10000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "receivable-then-advance-cash-offset",
+      "year": 2025,
+      "openingBalances": {},
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": false,
+      "periods": [
+        {
+          "period": { "key": "RA1", "start": "2025-04-14", "end": "2025-04-20", "label": "RA1" },
+          "events": [
+            { "id": "ra1-ret", "date": "2025-04-15", "label": "過剰返還送金", "bankReturn": 500 },
+            { "id": "ra1-prev-sales", "date": "2025-04-16", "label": "当期売掛発生", "sales": 800 },
+            { "id": "ra1-sales", "date": "2025-04-19", "label": "余剰現金相殺", "sales": 700, "cashReceived": 1600 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "compound-bank-deposit-receivable-and-advance",
+      "year": 2025,
+      "openingBalances": { "receivable": 1500, "advance": 500 },
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": false,
+      "periods": [
+        {
+          "period": { "key": "CB1", "start": "2025-05-05", "end": "2025-05-11", "label": "CB1" },
+          "events": [
+            { "id": "cb1-bank-1", "date": "2025-05-06", "label": "複合回収1", "bankDeposit": 1800 },
+            { "id": "cb1-bank-2", "date": "2025-05-08", "label": "複合回収2", "bankDeposit": 200 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "household-bank-accounts-split",
+      "year": 2025,
+      "openingBalances": {},
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": false,
+      "accountNames": { "bankIn": "事業主貸", "bankOut": "事業主借" },
+      "periods": [
+        {
+          "period": { "key": "HH1", "start": "2025-06-02", "end": "2025-06-08", "label": "HH1" },
+          "events": [
+            { "id": "hh1-sales", "date": "2025-06-05", "label": "HH1 売上", "sales": 12000 },
+            { "id": "hh1-bank", "date": "2025-06-07", "label": "HH1 入金", "bankDeposit": 12000 }
+          ]
+        },
+        {
+          "period": { "key": "HH2", "start": "2025-06-09", "end": "2025-06-15", "label": "HH2" },
+          "events": [
+            { "id": "hh2-sales", "date": "2025-06-12", "label": "HH2 現金超過", "sales": 5000, "cashReceived": 8000 },
+            { "id": "hh2-return", "date": "2025-06-14", "label": "HH2 返還送金", "bankReturn": 3000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "advance-lock-across-periods",
+      "year": 2025,
+      "openingBalances": {},
+      "offsetMode": "period",
+      "cashSale": false,
+      "useIntermediateAccount": true,
+      "periods": [
+        {
+          "period": { "key": "AL1", "start": "2025-05-05", "end": "2025-05-11", "label": "AL1" },
+          "events": [
+            { "id": "al1-ret", "date": "2025-05-08", "label": "AL1 過剰送金", "bankReturn": 4000 }
+          ]
+        },
+        {
+          "period": { "key": "AL2", "start": "2025-05-12", "end": "2025-05-18", "label": "AL2" },
+          "events": [
+            { "id": "al2-sales", "date": "2025-05-18", "label": "AL2 現金超過", "sales": 5000, "cashReceived": 8000 }
+          ]
+        }
+      ]
+    }
+  ]
+}

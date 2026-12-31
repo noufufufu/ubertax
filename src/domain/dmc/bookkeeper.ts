@@ -17,8 +17,6 @@ export interface DmcJournalOptions {
   dmcSettings?: Partial<DmcLedgerSettings> | null
   openingBalances?: Partial<BalanceMap>
   useIntermediateAccount?: boolean
-  /** 期間キー (例: '202504early') ごとの実着金日 (YYYY-MM-DD) 上書き */
-  paymentDateOverrides?: Readonly<Record<string, string>>
 }
 
 export interface DmcBankDepositEvent {
@@ -69,7 +67,6 @@ function formatPeriodLabel(period: DmcPeriodInfo): string {
  */
 export function toDmcActivities(
   statements: readonly DmcPaymentStatement[],
-  paymentDateOverrides?: Readonly<Record<string, string>>,
 ): { activities: Activity[]; issues: JournalIssue[] } {
   const sorted = [...statements].sort((a, b) => {
     const ka = a.period?.endDate ?? a.sourceFileName
@@ -156,11 +153,9 @@ export function toDmcActivities(
 
     // 2. 着金日 Activity（銀行振込 + 振込手数料）
     if (totalPayout > 0n || transferFeeAbs > 0n) {
-      const overrideDate = paymentDateOverrides?.[periodInfo.periodKey]
       const parsedStatementDate = normalizeDmcIsoDate(statement.statementDate)
       const paymentDate =
-        overrideDate
-        ?? (parsedStatementDate && parsedStatementDate >= periodInfo.endDate ? parsedStatementDate : null)
+        (parsedStatementDate && parsedStatementDate >= periodInfo.endDate ? parsedStatementDate : null)
         ?? estimateDmcPaymentDate(periodInfo)
 
       activities.push({
@@ -200,7 +195,7 @@ export function buildDmcJournal(
       defaultDescriptionTag: '[DMC]',
       openingBalances: options.openingBalances,
     },
-    () => toDmcActivities(statements, options.paymentDateOverrides),
+    () => toDmcActivities(statements),
     {
       offsetMode: dmcSettings.omitCashOffsetAsCashSale ? 'immediate' : 'period',
       omissions: {
