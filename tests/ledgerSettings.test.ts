@@ -27,5 +27,11 @@ describe('ledgerSettings', () => {
     expect(result.bankOut).toBe('bankOut')
     expect(result.accounts.bankIn).toEqual({ name: '事業主貸', normalSide: 'debit' })
     expect(result.accounts.bankOut).toEqual({ name: '事業主借', normalSide: 'credit' })
+
+    const ownerVariant = ledgerAccounts({ bankIn: '店主貸', bankOut: '店主借' })
+    expect(ownerVariant.bankIn).toBe('bankIn')
+    expect(ownerVariant.bankOut).toBe('bankOut')
+    expect(ownerVariant.accounts.bankIn).toEqual({ name: '店主貸', normalSide: 'debit' })
+    expect(ownerVariant.accounts.bankOut).toEqual({ name: '店主借', normalSide: 'credit' })
   })
 })

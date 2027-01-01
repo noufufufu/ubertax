@@ -916,4 +916,53 @@ describe('Uber 週明細 PDF 記帳エンジン', () => {
     expect(journal.balances.get('receivable')).toBe(0n)
     expect(journal.balances.get('bankTransit')).toBe(7500n)
   })
+
+  it('年初またぎ週(split)で期首売掛金がある状態で当年分の現金受取が売上を超過しても売掛金と預り金が両建てにならない', () => {
+    const crossStmt: UberWeeklyStatement = {
+      sourceFileName: 'cross-cash-over.pdf',
+      pageCount: 1,
+      period: {
+        periodKey: '2024-12-30..2025-01-06',
+        startDate: '2024-12-30',
+        endDate: '2025-01-06',
+        startYear: 2024,
+        endYear: 2025,
+        crossesYearBoundary: true,
+        rawPeriod: '12月30日(月)〜1月6日(月)',
+      },
+      openingBalance: 10000,
+      sales: 10000,
+      pastWeekEvents: 0,
+      refundsAndExpenses: 0,
+      payoutTotal: 18000,
+      cashReceived: 8000,
+      bankTransfer: 10000,
+      closingBalance: 2000,
+      bankTransferDate: '2024-12-30',
+      items: [
+        { date: '2024-12-30', rawDate: '12月30日月', event: '銀行口座に振込済み', payout: 0, payin: -10000, total: 0, isBankTransfer: true, isCash: false },
+        { date: '2024-12-31', rawDate: '12月31日火', event: 'Delivery', payout: 4000, payin: 0, total: 4000, isBankTransfer: false, isCash: false },
+        { date: '2025-01-02', rawDate: '1月2日木', event: 'Delivery', payout: 6000, payin: -8000, total: 2000, isBankTransfer: false, isCash: true },
+      ],
+      validations: [],
+      allValidationsPassed: true,
+    }
+
+    for (const omitCashOffsetAsCashSale of [false, true]) {
+      const r2025 = buildUberPdfJournal([crossStmt], {
+        year: 2025,
+        yearBoundaryMode: 'split',
+        omitCashOffsetAsCashSale,
+        useIntermediateAccount: true,
+      })
+
+      expect(r2025.journal.issues).toEqual([])
+      expect(r2025.journal.openingBalances.receivable).toBe(4000n)
+      expect(r2025.journal.balances.get('sales')).toBe(6000n)
+      expect(r2025.journal.balances.get('cash')).toBe(8000n)
+      expect(r2025.journal.balances.get('bankTransit')).toBe(2000n)
+      expect(r2025.journal.balances.get('receivable')).toBe(0n)
+      expect(r2025.journal.balances.get('depositsHeld')).toBe(0n)
+    }
+  })
 })

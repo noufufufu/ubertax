@@ -84,6 +84,8 @@ export interface ResolvedLedgerAccounts {
   bankOut: 'bank' | 'bankOut'
 }
 
+const OWNER_CREDIT_ACCOUNT_NAMES = new Set(['事業主借', '店主借'])
+
 export function ledgerAccounts(accountNames: AccountNameMap): ResolvedLedgerAccounts {
   const namedAccounts = Object.fromEntries(
     (Object.entries(accounts) as [BaseAccountId, AccountDefinition][]).map(([id, account]) => [
@@ -105,7 +107,10 @@ export function ledgerAccounts(accountNames: AccountNameMap): ResolvedLedgerAcco
     namedAccounts.bankIn = { name: cashInName, normalSide: 'debit' }
   }
   if (cashOutName !== accounts.bank.name) {
-    namedAccounts.bankOut = { name: cashOutName, normalSide: cashOutName === '事業主借' ? 'credit' : 'debit' }
+    namedAccounts.bankOut = {
+      name: cashOutName,
+      normalSide: OWNER_CREDIT_ACCOUNT_NAMES.has(cashOutName) ? 'credit' : 'debit',
+    }
   }
   return {
     accounts: namedAccounts,

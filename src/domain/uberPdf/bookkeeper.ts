@@ -448,8 +448,31 @@ export function buildUberPdfJournal(
   statements: readonly UberWeeklyStatement[],
   options: UberPdfJournalOptions,
 ): UberPdfBookkeepingResult {
+  const boundaryMode = options.yearBoundaryMode ?? 'split'
   const hasExplicitOpening =
     options.openingBalances !== undefined && Object.keys(options.openingBalances).length > 0
+
+  const earliest = [...statements]
+    .filter(s => s.period !== null)
+    .sort((a, b) => a.period!.startDate.localeCompare(b.period!.startDate))[0]
+  const earliestSlice = earliest
+    ? sliceUberStatementForYear(earliest, options.year, boundaryMode)
+    : null
+
+  // 年初またぎ週を split 按分する場合、12/31 末の繰越残高は週途中の未締め残高であるため
+  // 当週の現金受取超過と相殺できるようロック対象外にする
+  const crossStartStmt = statements.find(
+    s => s.period !== null
+      && s.period.crossesYearBoundary
+      && s.period.startYear === options.year - 1
+      && s.period.endYear === options.year,
+  )
+  const unsettledOpeningPeriodKey =
+    boundaryMode === 'split'
+    && crossStartStmt?.period
+    && sliceUberStatementForYear(crossStartStmt, options.year, boundaryMode).isSplitApplied
+      ? crossStartStmt.period.periodKey
+      : undefined
 
   const { journal, bankEvents: genericBankEvents, activities } = runPeriodBookkeeping(
     {
@@ -459,24 +482,18 @@ export function buildUberPdfJournal(
       defaultDescriptionTag: '[Uber]',
       openingBalances: options.openingBalances,
       resolveOpeningBalances(baseOpening) {
-        if (!hasExplicitOpening && statements.length > 0) {
-          const earliest = [...statements]
-            .filter(s => s.period !== null)
-            .sort((a, b) => a.period!.startDate.localeCompare(b.period!.startDate))[0]
-          if (earliest) {
-            const slice = sliceUberStatementForYear(earliest, options.year, options.yearBoundaryMode ?? 'split')
-            if (slice.openingBalanceAtYearStart > 0) {
-              baseOpening.receivable = toBigIntYen(slice.openingBalanceAtYearStart)
-            } else if (slice.openingBalanceAtYearStart < 0) {
-              baseOpening.depositsHeld = toBigIntYen(Math.abs(slice.openingBalanceAtYearStart))
-            }
+        if (!hasExplicitOpening && earliestSlice) {
+          if (earliestSlice.openingBalanceAtYearStart > 0) {
+            baseOpening.receivable = toBigIntYen(earliestSlice.openingBalanceAtYearStart)
+          } else if (earliestSlice.openingBalanceAtYearStart < 0) {
+            baseOpening.depositsHeld = toBigIntYen(Math.abs(earliestSlice.openingBalanceAtYearStart))
           }
         }
         return baseOpening
       },
     },
     () => toUberPdfActivities(statements, options.year, {
-      yearBoundaryMode: options.yearBoundaryMode,
+      yearBoundaryMode: boundaryMode,
     }),
     {
       offsetMode: options.omitCashOffsetAsCashSale ? 'immediate' : 'period',
@@ -484,6 +501,7 @@ export function buildUberPdfJournal(
         cashSale: Boolean(options.omitCashOffsetAsCashSale),
         useIntermediateAccount: Boolean(options.useIntermediateAccount),
       },
+      unsettledOpeningPeriodKey,
     },
   )
 

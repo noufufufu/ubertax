@@ -350,6 +350,8 @@ describe('エクスポート・複数サービス統合仕様 (docs/activity別�
         () => ({ activities, issues: [] }),
         { offsetMode: 'period', omissions: { cashSale: false, useIntermediateAccount: false } },
       )
+      expect(household.journal.closingBalances.bankIn, `${inName} balance should be positive`).toBe(12000n)
+      expect(household.journal.closingBalances.bankOut, `${outName} balance should be positive`).toBe(3000n)
 
       const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
       for (const format of exportFormats) {
