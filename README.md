@@ -88,10 +88,14 @@ npm run build
 | `npm run preview:cloudflare` | Preview the `cloudflare/` output locally |
 | `npm run typecheck` | Run `vue-tsc --noEmit` |
 | `npm run test` | Run Vitest in watch mode |
-| `npm run test:run` | Run all public unit tests once |
+| `npm run test:run` | Run all public unit & specification tests once |
+| `npm run test:specs` | Run only specification tests (`tests/specs/`) |
 | `npm run sample:fixtures` | Build normalized fixtures and `fixture-manifest.json` from an external sample directory |
 | `npm run test:samples` | Build fixtures and run dynamic reconciliation tests against external real sample data |
+| `npm run verify:uber-pdf` | Verify the browser Uber PDF loader against real PDFs in the external sample directory |
 | `npm run verify:dmc-pdf` | Verify the browser DMC PDF loader against real PDFs in the external sample directory |
+| `npm run reports:fetch` | Fetch redacted PDF trouble reports from Cloudflare KV and replay `pdfstencil` rules |
+| `npm run reports:replay` | Replay saved PDF trouble reports locally with `pdfstencil` |
 
 ---
 
@@ -111,7 +115,8 @@ src/
   util/           # Date, period, and currency formatters
 scripts/          # Build, fixture generation, and verification scripts
 tests/
-  fixtures/       # Public synthetic CSV fixtures used by unit tests
+  fixtures/       # Public synthetic CSV & JSON datasets used by unit and spec tests
+  specs/          # Specification conformance tests (1-to-1 with docs specifications)
   samples/        # External real-data reconciliation tests (excluded from default test:run)
 ```
 

@@ -95,10 +95,9 @@ export function filterMergedEntriesByMonths(
   if (months.length === 12) return [...entries]
   const set = new Set(months)
   return entries.filter((entry) => {
-    const primary = entry.selectionDate ?? entry.businessDate ?? entry.date
-    const m1 = Number(primary.slice(5, 7))
-    const m2 = entry.periodEnd ? Number(entry.periodEnd.slice(5, 7)) : 0
-    return set.has(m1) || (m2 > 0 && set.has(m2))
+    const primary = entry.selectionDate ?? entry.periodEnd ?? entry.businessDate ?? entry.date
+    const m = Number(primary.slice(5, 7))
+    return set.has(m)
   })
 }
 

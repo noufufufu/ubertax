@@ -37,11 +37,21 @@ function resolveFreewayCode(
   accountName: string,
   ctx: ExportContext,
 ): string {
+  const trimmedName = accountName.trim()
+  if (
+    (accountId === 'bank' || accountId === 'bankIn' || accountId === 'bankOut')
+    && trimmedName
+    && trimmedName !== '普通預金'
+    && ctx.freewayAccountCodes[trimmedName]
+    && ctx.freewayAccountCodes[accountId] === '1120'
+  ) {
+    return ctx.freewayAccountCodes[trimmedName]
+  }
   if (accountId && ctx.freewayAccountCodes[accountId]) {
     return ctx.freewayAccountCodes[accountId]
   }
-  if (accountName && ctx.freewayAccountCodes[accountName]) {
-    return ctx.freewayAccountCodes[accountName]
+  if (trimmedName && ctx.freewayAccountCodes[trimmedName]) {
+    return ctx.freewayAccountCodes[trimmedName]
   }
   return ''
 }

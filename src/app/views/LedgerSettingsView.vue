@@ -126,12 +126,14 @@ const simplifiedClasses: readonly { value: SimplifiedBusinessClass; label: strin
 function applyPersonalBankAccounts(): void {
   commonDraft.value.accountNames.bankIn = '事業主貸'
   commonDraft.value.accountNames.bankOut = '事業主借'
+  bankDraft.value.useIntermediateAccount = false
   status.value = ''
 }
 
 function resetBankAccounts(): void {
   commonDraft.value.accountNames.bankIn = ''
   commonDraft.value.accountNames.bankOut = ''
+  bankDraft.value.useIntermediateAccount = true
   status.value = ''
 }
 

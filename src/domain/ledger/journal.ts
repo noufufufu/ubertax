@@ -163,11 +163,9 @@ export class Journal {
     for (let m = 1; m <= 12; m++) index.set(m, [])
 
     for (const entry of this.entries) {
-      const primary = entry.selectionDate ?? entry.businessDate ?? entry.date
-      const m1 = yearOfDate(primary) === this.year ? monthOfDate(primary) : 0
-      const m2 = entry.periodEnd && yearOfDate(entry.periodEnd) === this.year ? monthOfDate(entry.periodEnd) : 0
-      if (m1 >= 1 && m1 <= 12) index.get(m1)!.push(entry)
-      if (m2 >= 1 && m2 <= 12 && m2 !== m1) index.get(m2)!.push(entry)
+      const primary = entry.selectionDate ?? entry.periodEnd ?? entry.businessDate ?? entry.date
+      const m = yearOfDate(primary) === this.year ? monthOfDate(primary) : 0
+      if (m >= 1 && m <= 12) index.get(m)!.push(entry)
     }
     this.monthIndex = index
     return index
@@ -186,9 +184,8 @@ export class Journal {
     const selected = new Set(months)
     if (selected.size === 12) {
       return this.entries.filter((entry) => {
-        const primary = entry.selectionDate ?? entry.businessDate ?? entry.date
+        const primary = entry.selectionDate ?? entry.periodEnd ?? entry.businessDate ?? entry.date
         const inYear = yearOfDate(primary) === this.year
-          || Boolean(entry.periodEnd && yearOfDate(entry.periodEnd) === this.year)
         return inYear && (!account || Object.hasOwn(entry.balancesAfter, account))
       })
     }

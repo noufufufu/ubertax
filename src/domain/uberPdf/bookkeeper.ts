@@ -194,8 +194,14 @@ export function sliceUberStatementForYear(
   }
 
   // 通常週または closing-date モード
+  const itemBankTransfers = stmt.items
+    .filter(i => i.isBankTransfer && i.payin !== 0 && i.date.length >= 10)
+    .map(i => ({ date: i.date, amount: -i.payin }))
+  const itemBankTransferSum = itemBankTransfers.reduce((acc, b) => acc + b.amount, 0)
   const bankTransfers = stmt.bankTransfer !== 0
-    ? [{ date: stmt.bankTransferDate || periodInfo?.endDate || '', amount: stmt.bankTransfer }]
+    ? (itemBankTransfers.length > 0 && itemBankTransferSum === stmt.bankTransfer
+        ? itemBankTransfers
+        : [{ date: stmt.bankTransferDate || periodInfo?.endDate || '', amount: stmt.bankTransfer }])
     : []
   const arrearsTotal = resolveUberArrearsCollection(stmt)
   const arrearsItems = stmt.items.filter(isArrearsItem)
@@ -213,6 +219,22 @@ export function sliceUberStatementForYear(
           }])
     : []
 
+  let openingBalanceAtYearStart = stmt.openingBalance
+  if (
+    periodInfo?.crossesYearBoundary
+    && boundaryMode === 'closing-date'
+    && periodInfo.startYear === year - 1
+    && periodInfo.endYear === year
+  ) {
+    const prevBankTransfer = bankTransfers
+      .filter(bt => yearOfDate(bt.date || periodInfo.endDate) === year - 1)
+      .reduce((acc, bt) => acc + bt.amount, 0)
+    const prevArrears = arrearsCollections
+      .filter(ac => yearOfDate(ac.date || periodInfo.endDate) === year - 1)
+      .reduce((acc, ac) => acc + ac.amount, 0)
+    openingBalanceAtYearStart = stmt.openingBalance - prevBankTransfer + prevArrears
+  }
+
   return {
     sales: uberStatementSalesTotal(stmt),
     cashReceived: stmt.cashReceived,
@@ -220,7 +242,7 @@ export function sliceUberStatementForYear(
     bankTransferTotal: stmt.bankTransfer,
     arrearsCollections,
     arrearsCollectionTotal: arrearsTotal,
-    openingBalanceAtYearStart: stmt.openingBalance,
+    openingBalanceAtYearStart,
     matchedItemCount: stmt.items.length,
     totalItemCount: stmt.items.length,
     isSplitApplied: false,

@@ -35,10 +35,15 @@ export const defaultFreewayAccountCodes: Readonly<Record<string, string>> = {
   settlementReceipts: '4190',
   sales: '8000',
   transferFee: '8581',
+  事業主貸: '3180',
+  店主貸: '3180',
+  事業主借: '7320',
+  店主借: '7320',
+  元入金: '7330',
   shokuchi: '000',
 }
 
-const NON_BANK_OWNER_ACCOUNTS = new Set(['事業主貸', '事業主借'])
+const NON_BANK_OWNER_ACCOUNTS = new Set(['事業主貸', '事業主借', '店主貸', '店主借'])
 
 function isBankLineAccount(account: AccountId, accounts?: LedgerAccountsMap): boolean {
   if (!isBankAccountId(account)) return false

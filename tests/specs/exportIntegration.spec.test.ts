@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { initialSoftwareExportSettings } from '../../src/app/storage/exportStorage.ts'
-import { executeSoftwareExport } from '../../src/app/workflow/exportRunner.ts'
-import type { CustomJournalEntry } from '../../src/domain/customJournal/index.ts'
+import { buildMonthTag, executeSoftwareExport } from '../../src/app/workflow/exportRunner.ts'
+import { monthOfCustomJournalEntry, type CustomJournalEntry } from '../../src/domain/customJournal/index.ts'
 import { buildDmcJournal } from '../../src/domain/dmc/index.ts'
 import {
   buildAccountBalanceRows,
@@ -328,41 +328,54 @@ describe('エクスポート・複数サービス統合仕様 (docs/activity別�
     expect(part1LastTx).not.toBe(part2FirstTx)
   })
 
-  it('本番 executeSoftwareExport: 家計口座(事業主貸/事業主借)は除外されず、通常銀行口座は除外される', () => {
+  it('本番 executeSoftwareExport: 家計口座(事業主貸/事業主借・店主貸/店主借)は除外されずフリーウェイ科目コード3180/7320で出力される', () => {
     const c = ledgerData.cases.find(x => x.id === 'household-bank-accounts-split')!
     const { activities, oracle } = buildLedgerActivities(c.periods, c.year, c.openingBalances)
 
-    const householdCommon = initialCommonLedgerSettings({
-      descriptionTag: '',
-      accountNames: c.accountNames,
-    })
-    const household = runPeriodBookkeeping(
-      {
-        year: c.year,
-        settings: householdCommon,
-        defaultDescriptionTag: '',
-        openingBalances: oracle.openingBalances,
-      },
-      () => ({ activities, issues: [] }),
-      { offsetMode: 'period', omissions: { cashSale: false, useIntermediateAccount: false } },
-    )
-
-    const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-    for (const format of exportFormats) {
-      const settings = initialSoftwareExportSettings(format.id)
-      const res = executeSoftwareExport({
-        year: c.year,
-        months,
-        format,
-        entries: household.journal.entries,
-        common: householdCommon,
-        settings,
+    for (const [inName, outName] of [
+      ['事業主貸', '事業主借'],
+      ['店主貸', '店主借'],
+    ] as const) {
+      const householdCommon = initialCommonLedgerSettings({
+        descriptionTag: '',
+        accountNames: { bankIn: inName, bankOut: outName },
       })
-      expect(res.issues, `${format.id} household executeSoftwareExport issues`).toEqual([])
-      expect(res.excludedEntryCount, `${format.id} household should NOT exclude owner accounts`).toBe(0)
+      const household = runPeriodBookkeeping(
+        {
+          year: c.year,
+          settings: householdCommon,
+          defaultDescriptionTag: '',
+          openingBalances: oracle.openingBalances,
+        },
+        () => ({ activities, issues: [] }),
+        { offsetMode: 'period', omissions: { cashSale: false, useIntermediateAccount: false } },
+      )
+
+      const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      for (const format of exportFormats) {
+        const settings = initialSoftwareExportSettings(format.id)
+        const res = executeSoftwareExport({
+          year: c.year,
+          months,
+          format,
+          entries: household.journal.entries,
+          common: householdCommon,
+          settings,
+        })
+        expect(res.issues, `${format.id} (${inName}) household executeSoftwareExport issues`).toEqual([])
+        expect(res.excludedEntryCount, `${format.id} (${inName}) should NOT exclude owner accounts`).toBe(0)
+
+        if (format.id === 'freeway') {
+          const ownerInRow = res.rows.find(r => r.debitName === inName)
+          const ownerOutRow = res.rows.find(r => r.creditName === outName)
+          expect(ownerInRow?.debitCode).toBe('3180')
+          expect(ownerOutRow?.creditCode).toBe('7320')
+        }
+      }
     }
 
     // 通常口座（普通預金）＋中間科目OFFでは銀行仕訳が除外される
+    const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     const normalCommon = initialCommonLedgerSettings({ descriptionTag: '' })
     const normal = runPeriodBookkeeping(
       {
@@ -383,5 +396,95 @@ describe('エクスポート・複数サービス統合仕様 (docs/activity別�
       settings: initialSoftwareExportSettings('yayoi'),
     })
     expect(normalRes.excludedEntryCount).toBeGreaterThan(0)
+  })
+
+  it('部分月エクスポート: 月跨ぎ日曜丸め週と追加仕訳が月別に漏れ・重複なく分割書き出しされる', () => {
+    const year = 2025
+    const uberStmts = buildUberStatements(
+      [
+        {
+          startDate: '2025-08-25',
+          endDate: '2025-09-01',
+          events: [{ kind: 'delivery', date: '2025-08-30', sales: 12000 }],
+        },
+        {
+          startDate: '2025-09-01',
+          endDate: '2025-09-08',
+          events: [
+            { kind: 'bankTransfer', date: '2025-09-02', amount: 12000 },
+            { kind: 'delivery', date: '2025-09-05', sales: 15000 },
+          ],
+        },
+      ],
+      0,
+    )
+    const { journal } = buildUberPdfJournal(uberStmts, { year, useIntermediateAccount: true })
+    const customAll: CustomJournalEntry[] = [
+      {
+        id: 'cj-aug',
+        sheetId: 'default',
+        date: '2025-08-20',
+        debitAccount: '車両費',
+        debitSubAccount: '',
+        creditAccount: '事業主借',
+        creditSubAccount: '',
+        amount: 2200,
+        description: '8月給油',
+        debitTax: 'taxable_purchase_10',
+        creditTax: 'exempt',
+      },
+      {
+        id: 'cj-sep',
+        sheetId: 'default',
+        date: '2025-09-10',
+        debitAccount: '消耗品費',
+        debitSubAccount: '',
+        creditAccount: '事業主借',
+        creditSubAccount: '',
+        amount: 1100,
+        description: '9月備品',
+        debitTax: 'taxable_purchase_10',
+        creditTax: 'exempt',
+      },
+    ]
+
+    const common = initialCommonLedgerSettings({ taxMode: 'taxable' })
+    const settings = initialSoftwareExportSettings('freee')
+
+    const augRes = executeSoftwareExport({
+      year,
+      months: [8],
+      format: freeeFormat,
+      entries: journal.entriesForMonths([8]),
+      customEntries: customAll.filter(e => monthOfCustomJournalEntry(e) === 8),
+      common,
+      settings,
+    })
+    const sepRes = executeSoftwareExport({
+      year,
+      months: [9],
+      format: freeeFormat,
+      entries: journal.entriesForMonths([9]),
+      customEntries: customAll.filter(e => monthOfCustomJournalEntry(e) === 9),
+      common,
+      settings,
+    })
+    const bothRes = executeSoftwareExport({
+      year,
+      months: [8, 9],
+      format: freeeFormat,
+      entries: journal.entriesForMonths([8, 9]),
+      customEntries: customAll,
+      common,
+      settings,
+    })
+
+    expect(buildMonthTag([9, 8])).toBe('08-09')
+    expect(augRes.issues).toEqual([])
+    expect(sepRes.issues).toEqual([])
+    expect(augRes.parts[0].filename).toBe('ubertax-2025-08-freee.csv')
+    expect(sepRes.parts[0].filename).toBe('ubertax-2025-09-freee.csv')
+    // 8月分 + 9月分 の総行数が 8-9月一括書き出しの総行数と完全一致（漏れ・二重出力なし）
+    expect(augRes.rows.length + sepRes.rows.length).toBe(bothRes.rows.length)
   })
 })

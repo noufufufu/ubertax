@@ -125,110 +125,99 @@ export function buildPeriodTrialBalance(
   let totalEntryCount = 0
   let totalReviewCount = 0
 
-  interface MutableBucket {
-    key: string
-    label: string
-    startDate: string
-    endDate: string
-    entryCount: number
-    opening: TrialBalanceSnapshot
-    sales: bigint
-    cashDelta: bigint
-    bankIn: bigint
-    bankOut: bigint
-    transferFee: bigint
-    closing: TrialBalanceSnapshot
-    needsReviewCount: number
+  interface BucketGroup {
+    meta: { key: string; label: string; startDate: string; endDate: string }
+    order: number
+    entries: JournalEntry[]
   }
 
-  const orderedBuckets: MutableBucket[] = []
-  let current: MutableBucket | null = null
-
+  const groupMap = new Map<string, BucketGroup>()
   for (const entry of journal.entries) {
     const meta = periodMetaOf(entry, granularity)
-    if (!current || current.key !== meta.key) {
-      const snap = snapshotOf(balances)
-      current = {
-        key: meta.key,
-        label: meta.label,
-        startDate: meta.startDate,
-        endDate: meta.endDate,
-        entryCount: 0,
-        opening: snap,
-        sales: 0n,
-        cashDelta: 0n,
-        bankIn: 0n,
-        bankOut: 0n,
-        transferFee: 0n,
-        closing: snap,
-        needsReviewCount: 0,
-      }
-      orderedBuckets.push(current)
+    let group = groupMap.get(meta.key)
+    if (!group) {
+      group = { meta, order: groupMap.size, entries: [] }
+      groupMap.set(meta.key, group)
     }
-
-    balances.apply(entry.debit, entry.credit)
-    current.entryCount += 1
-    totalEntryCount += 1
-
-    if (entry.needsReview) {
-      current.needsReviewCount += 1
-      totalReviewCount += 1
-    }
-
-    for (const line of entry.debit) {
-      const delta = journal.chart.signedDelta(line.account, 'debit', line.amount)
-      if (line.account === 'sales') {
-        current.sales += delta
-        totalSales += delta
-      } else if (line.account === 'cash') {
-        current.cashDelta += delta
-        totalCashDelta += delta
-      } else if (line.account === 'transferFee') {
-        current.transferFee += delta
-        totalTransferFee += delta
-      } else if (line.account === 'bank' || line.account === 'bankIn') {
-        current.bankIn += line.amount
-        totalBankIn += line.amount
-      }
-    }
-
-    for (const line of entry.credit) {
-      const delta = journal.chart.signedDelta(line.account, 'credit', line.amount)
-      if (line.account === 'sales') {
-        current.sales += delta
-        totalSales += delta
-      } else if (line.account === 'cash') {
-        current.cashDelta += delta
-        totalCashDelta += delta
-      } else if (line.account === 'transferFee') {
-        current.transferFee += delta
-        totalTransferFee += delta
-      } else if (line.account === 'bank' || line.account === 'bankOut') {
-        current.bankOut += line.amount
-        totalBankOut += line.amount
-      }
-    }
-
-    current.closing = snapshotOf(balances)
+    group.entries.push(entry)
   }
 
-  const rows: PeriodTrialBalanceRow[] = orderedBuckets.map((b) => ({
-    key: b.key,
-    label: b.label,
-    startDate: b.startDate,
-    endDate: b.endDate,
-    entryCount: b.entryCount,
-    opening: b.opening,
-    sales: b.sales,
-    cashDelta: b.cashDelta,
-    bankIn: b.bankIn,
-    bankOut: b.bankOut,
-    transferFee: b.transferFee,
-    closing: b.closing,
-    needsReviewCount: b.needsReviewCount,
-    hasSpecialBalance: hasNonZeroSpecialBalance(b.closing),
-    hasAlert: b.needsReviewCount > 0 || b.closing.settlementReceipts !== 0n,
-  }))
+  const sortedGroups = [...groupMap.values()].sort(
+    (a, b) => a.meta.startDate.localeCompare(b.meta.startDate) || a.order - b.order,
+  )
+
+  const rows: PeriodTrialBalanceRow[] = sortedGroups.map((group) => {
+    const bucketOpening = snapshotOf(balances)
+    let sales = 0n
+    let cashDelta = 0n
+    let bankIn = 0n
+    let bankOut = 0n
+    let transferFee = 0n
+    let needsReviewCount = 0
+
+    for (const entry of group.entries) {
+      balances.apply(entry.debit, entry.credit)
+      totalEntryCount += 1
+
+      if (entry.needsReview) {
+        needsReviewCount += 1
+        totalReviewCount += 1
+      }
+
+      for (const line of entry.debit) {
+        const delta = journal.chart.signedDelta(line.account, 'debit', line.amount)
+        if (line.account === 'sales') {
+          sales += delta
+          totalSales += delta
+        } else if (line.account === 'cash') {
+          cashDelta += delta
+          totalCashDelta += delta
+        } else if (line.account === 'transferFee') {
+          transferFee += delta
+          totalTransferFee += delta
+        } else if (line.account === 'bank' || line.account === 'bankIn') {
+          bankIn += line.amount
+          totalBankIn += line.amount
+        }
+      }
+
+      for (const line of entry.credit) {
+        const delta = journal.chart.signedDelta(line.account, 'credit', line.amount)
+        if (line.account === 'sales') {
+          sales += delta
+          totalSales += delta
+        } else if (line.account === 'cash') {
+          cashDelta += delta
+          totalCashDelta += delta
+        } else if (line.account === 'transferFee') {
+          transferFee += delta
+          totalTransferFee += delta
+        } else if (line.account === 'bank' || line.account === 'bankOut') {
+          bankOut += line.amount
+          totalBankOut += line.amount
+        }
+      }
+    }
+
+    const bucketClosing = snapshotOf(balances)
+    return {
+      key: group.meta.key,
+      label: group.meta.label,
+      startDate: group.meta.startDate,
+      endDate: group.meta.endDate,
+      entryCount: group.entries.length,
+      opening: bucketOpening,
+      sales,
+      cashDelta,
+      bankIn,
+      bankOut,
+      transferFee,
+      closing: bucketClosing,
+      needsReviewCount,
+      hasSpecialBalance: hasNonZeroSpecialBalance(bucketClosing),
+      hasAlert: needsReviewCount > 0 || bucketClosing.settlementReceipts !== 0n,
+    }
+  })
 
   return {
     granularity,

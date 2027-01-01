@@ -36,6 +36,8 @@ export const EXPORT_ACCOUNT_CATALOG: readonly ExportAccountCatalogItem[] = [
 
 export const FREEWAY_CODE_LABELS: readonly { key: string; label: string }[] = [
   ...EXPORT_ACCOUNT_CATALOG.map(({ key, label }) => ({ key, label })),
+  { key: '事業主貸', label: '事業主貸（店主貸）' },
+  { key: '事業主借', label: '事業主借（店主借）' },
   { key: 'shokuchi', label: '諸口（複合仕訳分割用）' },
 ]
 

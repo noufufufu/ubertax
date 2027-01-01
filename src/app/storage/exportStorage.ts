@@ -59,6 +59,11 @@ export const defaultFreewayCodes: Readonly<Record<string, string>> = {
   settlementReceipts: '4190',
   sales: '8000',
   transferFee: '8581',
+  事業主貸: '3180',
+  店主貸: '3180',
+  事業主借: '7320',
+  店主借: '7320',
+  元入金: '7330',
   shokuchi: '000',
 }
 

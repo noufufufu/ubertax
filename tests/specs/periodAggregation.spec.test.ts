@@ -5,6 +5,8 @@ import {
   buildPeriodTrialBalance,
   ChartOfAccounts,
   initialCommonLedgerSettings,
+  Journal,
+  posting,
   runPeriodBookkeeping,
   type GenericOffsetMode,
 } from '../../src/domain/ledger/index.ts'
@@ -298,15 +300,44 @@ describe('締め・集計単位仕様 (docs/締め・集計単位仕様.md)', ()
       chart,
       chart.accounts,
     )
-    expect(trends.find(r => r.id === 'receivable')?.months[11]).toBe(journal.closingBalances.receivable)
-    expect(trends.find(r => r.id === 'sales')?.months[11]).toBe(journal.closingBalances.sales)
+    for (const accountId of chart.order) {
+      expect(trends.find(r => r.id === accountId)?.months[11], `12月末残高 ${accountId}`).toBe(
+        journal.closingBalances[accountId],
+      )
+    }
     // 取引空白月（4〜11月）でも前月末残高が維持される
     const recMonths = trends.find(r => r.id === 'receivable')!.months
     expect(recMonths[3]).toBe(recMonths[2])
     expect(recMonths[10]).toBe(recMonths[2])
+
+    // periodEnd が月を跨ぐ仕訳でも単一月に帰属し、1〜12月合計で二重計上されない
+    const crossMonthJournal = new Journal({
+      year: 2025,
+      chart,
+      settings: initialCommonLedgerSettings({ descriptionTag: '' }),
+      openingBalances: chart.createZeroBalances(),
+      issues: [],
+    })
+    crossMonthJournal.post(
+      { date: '2025-08-25', periodEnd: '2025-09-01' },
+      '期間末帰属テスト',
+      [posting('receivable', 5000n)],
+      [posting('sales', 5000n)],
+    )
+    expect(crossMonthJournal.entriesForMonths([8])).toHaveLength(0)
+    expect(crossMonthJournal.entriesForMonths([9])).toHaveLength(1)
+    let crossSum = 0n
+    for (let m = 1; m <= 12; m++) {
+      for (const e of crossMonthJournal.entriesForMonths([m])) {
+        for (const l of e.credit) {
+          if (l.account === 'sales') crossSum += l.amount
+        }
+      }
+    }
+    expect(crossSum).toBe(crossMonthJournal.closingBalances.sales)
   })
 
-  it('P-TB-1: 週次・半月次試算表の連続性・key一意性・中間科目整合', () => {
+  it('P-TB-1: 週次・半月次試算表の連続性・key一意性・インターリーブ集約・特殊残高/家計口座整合', () => {
     const weekly = getTimeline('ledger-2025-weekly-10p')
     const halfMonth = getTimeline('ledger-2025-half-month')
 
@@ -344,6 +375,48 @@ describe('締め・集計単位仕様 (docs/締め・集計単位仕様.md)', ()
         }
       }
     }
+
+    // インターリーブする仕訳列＋要確認アラート＋家計口座（bankIn/bankOut分離）でも期間キーが分裂せず集計される
+    const householdChart = new ChartOfAccounts({ bankIn: '事業主貸', bankOut: '事業主借' })
+    const interleaved = new Journal({
+      year: 2025,
+      chart: householdChart,
+      settings: initialCommonLedgerSettings({
+        descriptionTag: '',
+        accountNames: { bankIn: '事業主貸', bankOut: '事業主借' },
+      }),
+      openingBalances: householdChart.createZeroBalances(),
+      issues: [],
+    })
+    interleaved.post(
+      { date: '2025-04-10', periodEnd: '2025-04-15' },
+      '4月前半売上',
+      [posting('receivable', 10000n)],
+      [posting('sales', 10000n)],
+    )
+    const alertEntry = interleaved.post(
+      { date: '2025-04-12', periodEnd: '2025-04-30' },
+      '4月後半過入金',
+      [posting('bankIn', 12000n)],
+      [posting('receivable', 10000n), posting('settlementReceipts', 2000n)],
+    )
+    alertEntry.needsReview = true
+    interleaved.post(
+      { date: '2025-04-14', periodEnd: '2025-04-15' },
+      '4月前半返還送金',
+      [posting('advance', 1500n)],
+      [posting('bankOut', 1500n)],
+    )
+
+    assertTrialBalanceContinuity(interleaved, 'half-month')
+    const tb = buildPeriodTrialBalance(interleaved, 'half-month')
+    expect(tb.rows.map(r => r.key)).toEqual(['2025-04-early', '2025-04-late'])
+    expect(tb.totals.bankIn).toBe(12000n)
+    expect(tb.totals.bankOut).toBe(1500n)
+    expect(tb.totals.reviewCount).toBe(1)
+    expect(tb.rows[0].hasSpecialBalance).toBe(true) // advance > 0
+    expect(tb.rows[0].hasAlert).toBe(false)
+    expect(tb.rows[1].hasAlert).toBe(true) // needsReview & settlementReceipts > 0
   })
 
   it('P-YEAR-1: 対象年度以外のイベントは記帳しない', () => {
@@ -474,18 +547,25 @@ describe('締め・集計単位仕様 (docs/締め・集計単位仕様.md)', ()
       expect(r2025.journal.closingBalances.receivable).toBe(0n)
     })
 
-    it('Uber PDF (closing-date): 12/31が日曜の7日週(2023-12-25..2024-01-01)で二重計上しない', () => {
+    it('Uber PDF (closing-date): 12/31が日曜の7日週(2023-12-25..2024-01-01)＋12月内振込で二重計上・期首過大推定しない', () => {
       const ds = serviceData.uber.find(u => u.id === 'closing-date-dec31-sunday-2023-2024')!
-      const stmts = buildUberStatements(ds.weeks, ds.initialOpeningBalance)
+      const allStmts = buildUberStatements(ds.weeks, ds.initialOpeningBalance)
+      const stmts2024 = allStmts.filter(s => s.period!.startYear === 2024 || s.period!.endYear === 2024)
 
-      const r2023 = buildUberPdfJournal(stmts, { year: 2023, yearBoundaryMode: 'closing-date', useIntermediateAccount: true })
-      const r2024 = buildUberPdfJournal(stmts, { year: 2024, yearBoundaryMode: 'closing-date', useIntermediateAccount: true })
+      const r2023 = buildUberPdfJournal(allStmts, { year: 2023, yearBoundaryMode: 'closing-date', useIntermediateAccount: true })
+      const r2024 = buildUberPdfJournal(stmts2024, { year: 2024, yearBoundaryMode: 'closing-date', useIntermediateAccount: true })
 
-      expect(r2023.journal.closingBalances.sales).toBe(0n)
+      // 2023年: 前週売上10,000円が12/25振込10,000円で回収済みとなり期末売掛金0円（年跨ぎ週売上は計上しない）
+      expect(r2023.journal.closingBalances.sales).toBe(10000n)
       expect(r2023.journal.closingBalances.cash).toBe(0n)
+      expect(r2023.journal.closingBalances.receivable).toBe(0n)
+
+      // 2024年: 年跨ぎ週(openingBalance=10,000)から始まっても12/25振込済分を控除して期首売掛金0円と自動推定する
+      expect(r2024.journal.openingBalances.receivable).toBe(r2023.journal.closingBalances.receivable)
       expect(r2024.journal.closingBalances.sales).toBe(23000n)
       expect(r2024.journal.closingBalances.cash).toBe(3000n)
       expect(r2024.journal.closingBalances.receivable).toBe(0n)
+      expect(r2023.journal.closingBalances.sales + r2024.journal.closingBalances.sales).toBe(33000n)
     })
 
     it('DMC: 2024期末売掛金を2025期首へ引き継ぎ、要確認0・2年通算一致', () => {
